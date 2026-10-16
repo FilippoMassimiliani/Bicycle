@@ -1,0 +1,81 @@
+#include "BicycleWheel.h"
+
+#include <cmath>
+#include <filesystem>
+#include <stdexcept>
+#include "chrono/physics/ChSystem.h"
+#include "chrono_vehicle/wheeled_vehicle/wheel/Wheel.h"
+#include "chrono_vehicle/wheeled_vehicle/tire/FialaTire.h"
+
+using namespace chrono;
+using namespace chrono::vehicle;
+
+namespace Bicycle {
+BicycleWheel::BicycleWheel(const std::string& name) : m_name(name) {}
+
+void BicycleWheel::Initialize(std::shared_ptr<ChBody> support,
+                              const ChVector3d& location,
+                              const std::string& wheelJson,
+                              const std::string& tireJson) {
+
+    auto system = support->GetSystem();
+    auto wheel = std::make_shared<Wheel>(wheelJson);
+    auto tire = std::make_shared<FialaTire>(tireJson);
+
+    m_wheelBody = std::make_shared<ChBody>();
+    m_wheelBody->SetName(m_name + "_hub");
+    // Solo mozzo: cerchio e pneumatico aggiungono autonomamente massa e inerzia.
+    m_wheelBody->SetMass(0.1);
+    m_wheelBody->SetInertiaXX(ChVector3d(0.0001, 0.0001, 0.0001));
+    m_wheelBody->SetPos(support->TransformPointLocalToParent(location));
+    m_wheelBody->SetRot(support->GetRot());
+    m_wheelBody->SetLinVel(support->GetLinVel());
+    m_wheelBody->EnableCollision(false);  // Contatto gestito soltanto dal pneumatico.
+    system->AddBody(m_wheelBody);
+
+    m_wheel = wheel;
+    m_tire = tire;
+    // ChWheel supporta chassis nullo per sistemi assemblati senza ChVehicle.
+    m_wheel->Initialize(nullptr, m_wheelBody, VehicleSide::LEFT, 0.0);
+    m_tire->Initialize(m_wheel);
+    // Non impostare SetTire: ChTire e ChWheel si possiederebbero a vicenda.
+    // I carichi sono trasferiti esplicitamente in Advance.
+
+    m_torqueReference = std::make_shared<ChFunctionConst>(0.0);
+    m_wheelMotor = std::make_shared<ChLinkMotorRotationTorque>();
+    m_wheelMotor->SetName(m_name + "_axle_torque");
+    // Z del giunto lungo +Y della ruota; coppia positiva = marcia in avanti.
+    const auto jointRot = support->GetRot() * QuatFromAngleX(-CH_PI_2);
+    m_wheelMotor->Initialize(m_wheelBody, support, ChFramed(m_wheelBody->GetPos(), jointRot));
+    m_wheelMotor->SetTorqueFunction(m_torqueReference);
+    system->AddLink(m_wheelMotor);
+}
+
+void BicycleWheel::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
+    SetWheelTorque(0.0);
+    m_wheelBody->SetPos(pos);
+    m_wheelBody->SetRot(rot);
+    m_wheelBody->ForceToRest();
+    m_wheelBody->EmptyAccumulators();
+}
+
+void BicycleWheel::SetWheelTorque(double torque) {
+    m_torqueReference->SetConstant(torque);
+}
+void BicycleWheel::Synchronize(double time, const ChTerrain& terrain) {
+    m_tire->Synchronize(time, terrain);
+}
+void BicycleWheel::Advance(double step) {
+    m_tire->Advance(step);
+    // Gli accumulatori di questo corpo sono riservati al pneumatico.
+    // La coppia motrice e' applicata dal motore e non viene cancellata qui.
+    m_wheelBody->EmptyAccumulators();
+    m_wheel->Synchronize(m_tire->ReportTireForce(nullptr));
+}
+ChVector3d BicycleWheel::GetPos() const {
+    return m_wheelBody->GetPos();
+}
+double BicycleWheel::GetAngularSpeed() const {
+    return m_wheelBody->GetAngVelLocal().y();
+}
+}  // namespace Bicycle

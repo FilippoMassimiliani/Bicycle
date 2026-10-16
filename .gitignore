@@ -1,0 +1,35 @@
+# Track source and build definitions only, with bicycle JSON exceptions below.
+*
+!*/
+!.gitignore
+!*.c
+!*.cpp
+!*.cc
+!*.cxx
+!*.h
+!*.hpp
+!*.hxx
+!*.inl
+!CMakeLists.txt
+!*.cmake
+
+# Local builds and generated files (including generated CMake files).
+/Bicylce_Build/
+**/build/
+**/Build/
+**/cmake-build-*/
+**/CMakeFiles/
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+
+# Exclude bundled data; keep only bicycle configuration JSON files.
+/Bicycle/data/*
+!/Bicycle/data/Bicycle/
+/Bicycle/data/Bicycle/**
+!/Bicycle/data/Bicycle/**/
+!/Bicycle/data/Bicycle/**/*.json
+
+# Local agent instructions and other Markdown documents stay untracked.
+*.[mM][dD]

@@ -1,0 +1,267 @@
+﻿#include "Telemetry.h"
+#include "SimulationSetup.h"
+#include "Common/Terrain.h"
+#include "Visualization.h"
+#include "Common/utils/Diag.h"
+#include "Common/SharedMemory.h"
+#include "IO_Struct.h"
+
+#include <Windows.h>
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+using namespace chrono;
+using Bicycle::Telemetry;
+
+bool pause = true;
+
+void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
+             double& step_size) {
+    const double time = m_system->GetChTime();
+    m_terrain->Synchronize(time);
+    bicycle->Synchronize(time, *m_terrain);
+    bicycle->Advance(step_size);
+    currentPosition = bicycle->GetPos();
+    forwardAxis = bicycle->GetRot().GetAxisX();
+    AdvanceTerrain();
+    m_terrain->Advance(step_size);
+
+    // Perform the integration step.
+    m_system->DoStepDynamics(step_size);
+
+    const auto position = bicycle->GetPos();
+    if (transponderEmergencyStop && simStatus == SimStatus::RUNNING) {
+        simStatus = SimStatus::SAFETY_STOP;
+        log_printf(L"Safety stop enabled.");
+    }
+}
+
+void WriteHeader(std::ofstream& file) {
+    file << "time,x,y,z,roll,pitch,yaw,steerPos,steering,rear_torque,front_omega,rear_omega,front_Fz,rear_Fz\n";
+}
+
+void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
+    file << output.time << ',' << output.position.x() << ',' << output.position.y() << ','
+         << output.position.z() << ',' << output.roll << ',' << output.pitch << ',' << output.yaw << ','
+         << output.steerPos << ',' << output.steering << ',' << output.rearTorque << ',' << output.frontOmega << ','
+         << output.rearOmega << ',' << output.frontFz << ',' << output.rearFz << '\n';
+}
+
+int main(int argc, char* argv[]) {
+
+    auto exePath = osGetModuleFullPath();
+    auto exeDir = osGetDirPath(exePath);
+    auto baseDir = osCombinePath(exeDir, L"..\\");
+    osSetCurrentDir(exeDir);
+    std::replace(baseDir.begin(), baseDir.end(), L'\\', L'/');
+    if (!ends_with(baseDir, L'/')) baseDir.append(L"/");
+
+    // Frequency file statistics.
+    std::ofstream file_times;
+    std::ofstream out_file;
+    if (m_debug) {
+        Bicycle::vis_type = ChVisualSystem::Type::IRRLICHT;
+        file_times.open("Execution_times.txt");
+        out_file.open("Out.txt");
+        WriteHeader(out_file);
+    } else {
+        Bicycle::vis_type = ChVisualSystem::Type::NONE;
+    }
+
+    const std::wstring logPath = baseDir + L"chrono.log";
+    log_set_file(logPath.c_str(), true);
+
+    // Memoria condivisa di output, dati statici e input, come nel bob.
+    ChronoOutputStruct outputData;
+    SharedMemory shm("Local\\ChronoSHM_OUT", 1024);
+    uint32_t packetID = 0;
+
+    ChronoStaticDataStruct staticData;
+    SharedMemory shmStatic("Local\\ChronoSHM_STATIC", 1024);
+    uint32_t staticPacketID = 0;
+
+    ChronoInputStruct inputData;
+    SharedMemory shmInput("Local\\ChronoSHM_IN", 1024);
+    uint32_t inPacketID = 0;
+    uint32_t oldInPacketID = 0;
+
+    // Comandi.
+    int command = 0;
+    const int NULL_CMD = 0;
+    const int PAUSE_CMD = 1;
+    const int RUNNING_CMD = 2;
+    const int RESET_CMD = -1;
+    const int EXIT_CMD = -2;
+
+    Telemetry telemetry = Telemetry();
+
+    // 1 - Create a Chrono physical system.
+    CreateSystem();
+    // 2 - Create a RigidTerrain from Wavefront OBJ files.
+    CreateTerrain(m_system);
+    CreateBicycle();
+    Bicycle::CreateVisualization();
+
+    telemetry.GetStaticData(staticData, m_bicycle);
+    staticPacketID++;
+    shmStatic.write(staticPacketID, staticData);
+
+    double sysTime = 0.0;
+    double tempoDiBuioComandi = 0.0;
+    double steer = 0.0;
+    bool realtime = true;
+    auto start = std::chrono::high_resolution_clock::now();
+    auto end = start;
+    std::chrono::microseconds elapsed{0};
+
+    simStatus = SimStatus::PAUSE;
+    SimLoop(m_bicycle, step_size);
+    SimLoop(m_bicycle, step_size);
+    SimLoop(m_bicycle, step_size);
+    m_system->ResetNumSteps();
+    m_system->GetTimestepper()->SetTime(0);
+    m_system->SetChTime(0);
+    m_bicycle->GetFrame()->ResetRollControl();
+    telemetry.GetTelemetry(outputData, m_bicycle);
+    realtime_timer.EnableRealtime(true);
+
+    while (command != EXIT_CMD) {
+        // Lettura shared memory controller.
+        if (shmInput.read(inPacketID, inputData) && (oldInPacketID != inPacketID || inPacketID == 0)) {
+            oldInPacketID = inPacketID;
+            command = inputData.cmd;
+            switch (command) {
+                case NULL_CMD:
+                    break;
+                case PAUSE_CMD:
+                    if (simStatus != SimStatus::PAUSE) {
+                        simStatus = SimStatus::PAUSE;
+                        pause = true;
+                        resetExecuted = false;
+                        log_printf(L"SimStatus = PAUSE");
+                    }
+                    break;
+                case RUNNING_CMD:
+                    if (simStatus == SimStatus::PAUSE) {
+                        simStatus = SimStatus::RUNNING;
+                        pause = false;
+                        resetExecuted = false;
+                        log_printf(L"START. SimStatus = RUNNING");
+                    }
+                    break;
+                case RESET_CMD:
+                    if (simStatus != SimStatus::RESET && !resetExecuted) {
+                        resetRequired = true;
+                        simStatus = SimStatus::RESET;
+                        log_printf(L"SimStatus = RESET");
+                    }
+                    break;
+                case EXIT_CMD:
+                    simStatus = SimStatus::OFF;
+                    log_printf(L"SimStatus = OFF");
+                    break;
+                default:
+                    break;
+            }
+        }
+        if (command == EXIT_CMD) break;
+
+        end = std::chrono::high_resolution_clock::now();
+        if (m_debug && simStatus == SimStatus::RUNNING) {
+            elapsed = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
+            file_times << elapsed.count() << '\n';
+            WriteData(out_file, outputData);
+        }
+
+        if (!Bicycle::UpdateVisualization()) {
+            command = EXIT_CMD;
+            simStatus = SimStatus::OFF;
+            break;
+        }
+        start = std::chrono::high_resolution_clock::now();
+
+        if (simStatus == SimStatus::RUNNING) {
+            SimLoop(m_bicycle, step_size);
+        }
+
+        // Spin in place to maintain soft real-time.
+        realtime_timer.Spin(step_size);
+
+        if (m_debug) {
+            if ((GetAsyncKeyState(VK_ESCAPE) & 0x8000) && sysTime > tempoDiBuioComandi + 0.5) {
+                command = EXIT_CMD;
+                simStatus = SimStatus::OFF;
+            }
+            if ((GetAsyncKeyState(VK_SPACE) & 0x8000) && sysTime > tempoDiBuioComandi + 0.5) {
+                tempoDiBuioComandi = sysTime;
+                pause = !pause;
+                simStatus = pause ? SimStatus::PAUSE : SimStatus::RUNNING;
+                resetExecuted = false;
+                log_printf(L"PAUSE");
+            }
+            if ((GetAsyncKeyState(VK_TAB) & 0x8000) && sysTime > tempoDiBuioComandi + 0.5) {
+                tempoDiBuioComandi = sysTime;
+                resetRequired = true;
+                pause = true;
+                simStatus = SimStatus::PAUSE;
+                log_printf(L"Reset command.");
+            }
+            if ((GetAsyncKeyState(VK_CONTROL) & 0x8000) && sysTime > tempoDiBuioComandi + 0.5) {
+                tempoDiBuioComandi = sysTime;
+                realtime = !realtime;
+                realtime_timer.EnableRealtime(realtime);
+                log_printf(L"Realtime command.");
+            }
+            if ((GetAsyncKeyState('R') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+                steer = std::min(1.0, steer + 0.001);
+            }
+            if ((GetAsyncKeyState('E') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+                steer = std::max(-1.0, steer - 0.001);
+            }
+            if (!(GetAsyncKeyState('R') & 0x8000) && !(GetAsyncKeyState('E') & 0x8000) &&
+                sysTime > tempoDiBuioComandi + 0.02) {
+                if (steer > 0.0) steer = std::max(0.0, steer - 0.001);
+                else if (steer < 0.0) steer = std::min(0.0, steer + 0.001);
+            }
+            m_bicycle->UpdateSteering(steer);
+			m_bicycle->SetWheelTorque(50.0);
+        } else {
+            steer = inputData.channel[0];
+            m_bicycle->UpdateSteering(steer);
+            // Per la bicicletta il canale 1 e' la coppia posteriore in Nm.
+            m_bicycle->SetWheelTorque(inputData.channel[1]);
+        }
+
+        telemetry.GetTelemetry(outputData, m_bicycle);
+        outputData.trackPos = positionOnTrack;
+        outputData.steerPos = steer;
+        shm.write(packetID, outputData);
+        packetID++;
+        sysTime += step_size;
+
+        if (resetRequired) {
+            resetRequired = false;
+            ResetSimulation();
+            steer = 0.0;
+            pause = true;
+            simStatus = SimStatus::PAUSE;
+            telemetry.GetTelemetry(outputData, m_bicycle);
+            telemetry.GetStaticData(staticData, m_bicycle);
+            staticPacketID++;
+            shmStatic.write(staticPacketID, staticData);
+            resetExecuted = true;
+        }
+    }
+
+    if (m_debug) {
+        file_times.close();
+        out_file.close();
+    }
+    log_printf(L"Simulation ended - file closed.");
+    return 0;
+}

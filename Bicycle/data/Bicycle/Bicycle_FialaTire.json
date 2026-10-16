@@ -1,0 +1,23 @@
+{
+  "Name": "Bicycle provisional Fiala tire",
+  "Type": "Tire",
+  "Template": "FialaTire",
+  "Mass": 0.45,
+  "Inertia": [
+    0.025,
+    0.05,
+    0.025
+  ],
+  "Coefficient of Friction": 0.8,
+  "Fiala Parameters": {
+    "Unloaded Radius": 0.35,
+    "Width": 0.04,
+    "Vertical Stiffness": 60000,
+    "Vertical Damping": 300,
+    "Rolling Resistance": 0.003,
+    "CSLIP": 5000,
+    "CALPHA": 3000,
+    "UMIN": 0.7,
+    "UMAX": 0.9
+  }
+}

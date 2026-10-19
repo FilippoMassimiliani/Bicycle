@@ -1,12 +1,29 @@
 #include "Bicycle.h"
 
 #include <stdexcept>
+#include <cmath>
 #include "chrono/core/ChGlobal.h"
+#include "chrono_vehicle/utils/ChUtilsJson.h"
 
 namespace Bicycle {
+
+void Bicycle::LoadRiderConfig(const std::string& filename) {
+    rapidjson::Document document;
+    chrono::vehicle::ReadFileJSON(filename, document);
+
+	m_riderConfig.mass = document["mass"].GetDouble();
+	m_riderConfig.inertia = chrono::vehicle::ReadVectorJSON(document["inertia_diagonal_kgm2"]);
+    m_riderConfig.com = chrono::vehicle::ReadVectorJSON(document["com_in_frame_m"]);
+	m_riderConfig.attachment = chrono::vehicle::ReadVectorJSON(document["attachment_in_frame_m"]);
+	m_riderConfig.stiffness = document["lateral_stiffness_Nm"].GetDouble();
+	m_riderConfig.damping = document["lateral_damping_Nms"].GetDouble();
+   
+
+}
 void Bicycle::Initialize(std::shared_ptr<chrono::ChSystem> system,
                          const chrono::ChVector3d& startPos,
                          const chrono::ChQuaterniond& startRot) {
+	LoadRiderConfig(chrono::GetChronoDataFile("Bicycle/Bicycle_Rider.json"));
     const auto wheelFile = chrono::GetChronoDataFile("Bicycle/Bicycle_Wheel.json");
     const auto tireFile = chrono::GetChronoDataFile("Bicycle/Bicycle_FialaTire.json");
     m_frame = std::make_shared<BicycleFrame>();
@@ -21,6 +38,38 @@ void Bicycle::Initialize(std::shared_ptr<chrono::ChSystem> system,
 
     m_speedController.SetGains(100.0, 0.0, 0.0);
     m_speedController.Reset(m_frame->GetFrameBody()->GetFrameRefToAbs());
+
+	m_riderBody = std::make_shared<chrono::ChBody>();
+	m_riderBody->SetName("rider");
+	m_riderBody->SetMass(m_riderConfig.mass);
+    m_riderBody->SetInertiaXX(m_riderConfig.inertia);
+    m_riderBody->SetInertiaXY(chrono::ChVector3d(0, 0, 0));
+	m_riderBody->SetPos(m_frame->GetFrameBody()->TransformPointLocalToParent(m_riderConfig.attachment));
+    m_riderBody->SetRot(m_frame->GetFrameBody()->GetRot());
+	m_riderBody->EnableCollision(false);
+	system->Add(m_riderBody);
+
+	m_riderPrismatic = std::make_shared<chrono::ChLinkMatePrismatic>();
+	// Inizializza il vincolo prismatico tra il corpo del rider e il telaio della bicicletta(ruotato per asse Z).
+    m_riderPrismatic->Initialize(m_riderBody, m_frame->GetFrameBody(), 
+        chrono::ChFramed(m_frame->GetFrameBody()->TransformPointLocalToParent(m_riderConfig.attachment),
+            m_frame->GetFrameBody()->GetRot() * chrono::QuatFromAngleX(-chrono::CH_PI / 2.0)));
+	
+    system->AddLink(m_riderPrismatic);
+
+    // Elasticità massa lungo Y del telaio
+    // Il riferimento della molla è distinto da quello della guida
+    m_riderSpring = std::make_shared<chrono::ChLoadBodyBodyBushingSpherical>(
+        m_riderBody, m_frame->GetFrameBody(),
+        chrono::ChFramed(chrono::ChFramed(m_frame->GetFrameBody()->TransformPointLocalToParent(m_riderConfig.attachment)
+            , m_frame->GetFrameBody()->GetRot())),
+        chrono::ChVector3d(0, m_riderConfig.stiffness, 0),
+        chrono::ChVector3d(0,m_riderConfig.damping, 0));
+
+	m_riderLoads = std::make_shared<chrono::ChLoadContainer>();
+	m_riderLoads->Add(m_riderSpring);
+	system->Add(m_riderLoads);
+
 }
 
 void Bicycle::Synchronize(double time, const chrono::vehicle::ChTerrain& terrain) {
@@ -78,7 +127,13 @@ void Bicycle::SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond&
     const auto fork = m_frame->GetSteeringBody();
 
     m_frontWheel->SetPos(fork->TransformPointLocalToParent(m_frame->GetFrontWheelLocation()),fork->GetRot());
-    m_rearWheel->SetPos(
-        m_frame->GetFrameBody()->TransformPointLocalToParent(m_frame->GetRearWheelLocation()), rot);
+    m_rearWheel->SetPos(m_frame->GetFrameBody()->TransformPointLocalToParent(m_frame->GetRearWheelLocation()), rot);
+    
+	m_riderBody->SetPos(m_frame->GetFrameBody()->TransformPointLocalToParent(m_riderConfig.com));
+	m_riderBody->SetRot(m_frame->GetFrameBody()->GetRot());
+    m_riderBody->ForceToRest();
+    m_riderBody->EmptyAccumulators();
+
 }
+
 }  // namespace Bicycle

@@ -15,7 +15,7 @@ void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
     // Parametri provvisori: massa equivalente di telaio e ciclista.
     m_frameBody = std::make_shared<ChBodyEasyBox>(0.9, 0.12, 0.25, 1000, true, false);
     m_frameBody->SetName("bicycle_frame");
-    m_frameBody->SetMass(85.0);
+    m_frameBody->SetMass(10.0);
     m_frameBody->SetInertiaXX(ChVector3d(8.0, 12.0, 5.0));
     m_frameBody->SetPos(startPos);
     m_frameBody->SetRot(startRot);

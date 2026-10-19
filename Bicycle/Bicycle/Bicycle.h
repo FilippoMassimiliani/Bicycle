@@ -1,12 +1,15 @@
 #ifndef BICYCLE_H
 #define BICYCLE_H
 
+#include <string>
 #include "BicycleFrame.h"
 #include "BicycleWheel.h"
 #include "chrono/physics/ChBody.h"
 #include "chrono/physics/ChLinkMate.h"
 #include "chrono/physics/ChLinkTSDA.h"
 #include "chrono_vehicle/utils/ChSpeedController.h"
+#include "chrono/physics/ChLoadContainer.h"
+#include "chrono/physics/ChLoadsBody.h"
 
 namespace Bicycle {
 // Bicicletta completa: il telaio contiene anche la forcella.
@@ -51,9 +54,25 @@ class Bicycle {
     std::shared_ptr<BicycleFrame> m_frame;
     std::shared_ptr<BicycleWheel> m_frontWheel;
     std::shared_ptr<BicycleWheel> m_rearWheel;
-	//std::shared_ptr<ChBody> m_riderBody;
-	//std::shared_ptr<ChLinkMatePrismatic> m_riderPrismatic;
 
+    struct RiderConfig {
+        double mass;
+        chrono::ChVector3d inertia;
+        chrono::ChVector3d com;
+        chrono::ChVector3d attachment;
+        double stiffness;
+        double damping;
+    };
+
+    RiderConfig m_riderConfig;
+
+	std::shared_ptr<chrono::ChBody> m_riderBody;
+	std::shared_ptr<chrono::ChLinkMatePrismatic> m_riderPrismatic;
+
+	std::shared_ptr<chrono::ChLoadContainer> m_riderLoads;
+	std::shared_ptr<chrono::ChLoadBodyBodyBushingSpherical> m_riderSpring;
+
+    void LoadRiderConfig(const std::string& filename);
 	chrono::vehicle::ChSpeedController m_speedController;
 	double m_targetSpeed = 0.0;  // m/s
 	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare

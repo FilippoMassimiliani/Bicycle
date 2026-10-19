@@ -232,7 +232,7 @@ int main(int argc, char* argv[]) {
                 else if (steer < 0.0) steer = std::min(0.0, steer + 0.001);
             }
             m_bicycle->UpdateSteering(steer);
-            m_bicycle->SetTargetSpeed(20.0);
+            m_bicycle->SetTargetSpeed(5.0);
 			std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
         } else {
             steer = inputData.channel[0];

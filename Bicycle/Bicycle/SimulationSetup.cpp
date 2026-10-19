@@ -27,8 +27,14 @@ void CreateSystem() {
 	m_system->SetCollisionSystemType(ChCollisionSystem::Type::BULLET);
 	// Set gravitational acceleration to 9.81 m/s^2 on z-axis (vertical)
 	m_system->SetGravitationalAcceleration(ChVector3d(0.0, 0.0, -9.81));
+
+    /*
 	m_system->SetSolverType(chrono::ChSolver::Type::BARZILAIBORWEIN);
 	m_system->GetSolver()->AsIterative()->SetMaxIterations(150);
+    */
+
+    m_system->SetSolverType(chrono::ChSolver::Type::SPARSE_QR);
+
 	ChCollisionModel::SetDefaultSuggestedEnvelope(0);
 	ChCollisionModel::SetDefaultSuggestedMargin(0);
 	log_printf(L"System Initialized.");

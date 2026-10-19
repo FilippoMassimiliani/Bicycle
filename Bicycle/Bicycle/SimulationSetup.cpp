@@ -58,6 +58,7 @@ void ResetSimulation() {
     m_system->GetTimestepper()->SetTime(0);
     m_system->SetChTime(0);
     m_bicycle->GetFrame()->ResetRollControl();
+    m_bicycle->ResetSpeedControl();
     currentPosition = m_bicycle->GetPos();
     forwardAxis = m_bicycle->GetRot().GetAxisX();
     tpCount = 0;

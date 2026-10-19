@@ -40,7 +40,10 @@ class BicycleFrame {
     std::shared_ptr<chrono::ChBody> m_frameBody;
     std::shared_ptr<chrono::ChBody> m_steeringBody;
     std::shared_ptr<chrono::ChLinkMotorRotationAngle> m_steeringMotor;
-    double m_maxSteerAngle = 10.0 * chrono::CH_DEG_TO_RAD;
+    double m_maxSteerAngle = 45.0 * chrono::CH_DEG_TO_RAD;
+
+    // Inclinazione del cannotto rispetto alla verticale.
+    double m_casterAngle = 18.0 * chrono::CH_DEG_TO_RAD;
 
     chrono::utils::ChControllerPID m_rollPID;
     double m_maxRollTorque = 500.0; // Nm: limite provvisorio da tarare

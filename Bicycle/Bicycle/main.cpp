@@ -127,6 +127,7 @@ int main(int argc, char* argv[]) {
     m_system->GetTimestepper()->SetTime(0);
     m_system->SetChTime(0);
     m_bicycle->GetFrame()->ResetRollControl();
+    m_bicycle->ResetSpeedControl();
     telemetry.GetTelemetry(outputData, m_bicycle);
     realtime_timer.EnableRealtime(true);
 
@@ -186,6 +187,8 @@ int main(int argc, char* argv[]) {
         start = std::chrono::high_resolution_clock::now();
 
         if (simStatus == SimStatus::RUNNING) {
+            m_bicycle->UpdateSpeedControl(m_system->GetChTime(), step_size);
+
             SimLoop(m_bicycle, step_size);
         }
 
@@ -229,7 +232,8 @@ int main(int argc, char* argv[]) {
                 else if (steer < 0.0) steer = std::min(0.0, steer + 0.001);
             }
             m_bicycle->UpdateSteering(steer);
-			m_bicycle->SetWheelTorque(50.0);
+            m_bicycle->SetTargetSpeed(20.0);
+			std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
         } else {
             steer = inputData.channel[0];
             m_bicycle->UpdateSteering(steer);

@@ -26,16 +26,16 @@ void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
     m_steeringBody->SetMass(1.0);
     m_steeringBody->SetInertiaXX(ChVector3d(0.03, 0.03, 0.01));
     m_steeringBody->SetPos(m_frameBody->TransformPointLocalToParent(ChVector3d(0.55, 0, -0.45)));
-    m_steeringBody->SetRot(startRot);
+    m_steeringBody->SetRot(startRot * QuatFromAngleY(-m_casterAngle));
     m_steeringBody->SetLinVel(m_frameBody->GetLinVel());
     m_steeringBody->EnableCollision(false);
     system->AddBody(m_steeringBody);
 
     m_steeringMotor = std::make_shared<ChLinkMotorRotationAngle>();
     m_steeringMotor->SetName("steering_position_motor");
-    // Z locale del motore = asse di sterzo. Nessuna seconda cerniera parallela.
-    const auto pivot = m_frameBody->TransformPointLocalToParent(ChVector3d(0.55, 0, -0.15));
-    m_steeringMotor->Initialize(m_steeringBody, m_frameBody, ChFramed(pivot, startRot));
+    // Punto sul cannotto, a 0.30 m dal mozzo lungo Z della forcella.
+    const auto pivot = m_steeringBody->TransformPointLocalToParent(ChVector3d(0, 0, 0.40));
+    m_steeringMotor->Initialize(m_steeringBody,m_frameBody,ChFramed(pivot, m_steeringBody->GetRot()));
     m_steeringMotor->SetAngleFunction(std::make_shared<ChFunctionConst>(0.0));
     system->AddLink(m_steeringMotor);
 
@@ -83,7 +83,7 @@ void BicycleFrame::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
     m_frameBody->ForceToRest();
     m_frameBody->EmptyAccumulators();
     m_steeringBody->SetPos(m_frameBody->TransformPointLocalToParent(ChVector3d(0.55, 0, -0.45)));
-    m_steeringBody->SetRot(rot);
+    m_steeringBody->SetRot(rot * QuatFromAngleY(-m_casterAngle));
     m_steeringBody->ForceToRest();
     m_steeringBody->EmptyAccumulators();
 

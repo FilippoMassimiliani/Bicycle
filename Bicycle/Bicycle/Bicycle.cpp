@@ -18,6 +18,9 @@ void Bicycle::Initialize(std::shared_ptr<chrono::ChSystem> system,
     m_rearWheel->Initialize(m_frame->GetFrameBody(), m_frame->GetRearWheelLocation(),
                             wheelFile, tireFile);
     m_frontWheel->SetWheelTorque(0.0);
+
+    m_speedController.SetGains(100.0, 0.0, 0.0);
+    m_speedController.Reset(m_frame->GetFrameBody()->GetFrameRefToAbs());
 }
 
 void Bicycle::Synchronize(double time, const chrono::vehicle::ChTerrain& terrain) {
@@ -41,10 +44,40 @@ void Bicycle::SetWheelTorque(double torque) {
     m_rearWheel->SetWheelTorque(torque);
 }
 
+void Bicycle::SetTargetSpeed(double speed) {
+    m_targetSpeed = speed;
+}
+
+void Bicycle::UpdateSpeedControl(double time, double step) {
+    const auto& frame =
+        m_frame->GetFrameBody()->GetFrameRefToAbs();
+
+    const double requestedTorque =
+        m_speedController.Advance(
+            frame, m_targetSpeed, time, step);
+
+    const double appliedTorque = std::clamp(
+        requestedTorque,
+        -m_maxBrakeTorque,
+        m_maxDriveTorque);
+
+    m_rearWheel->SetWheelTorque(appliedTorque);
+}
+
+void Bicycle::ResetSpeedControl() {
+    m_speedController.Reset(
+        m_frame->GetFrameBody()->GetFrameRefToAbs());
+
+    m_targetSpeed = 0.0;
+    m_rearWheel->SetWheelTorque(0.0);
+}
+
 void Bicycle::SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot) {
     m_frame->SetPos(pos, rot);
-    m_frontWheel->SetPos(
-        m_frame->GetSteeringBody()->TransformPointLocalToParent(m_frame->GetFrontWheelLocation()), rot);
+
+    const auto fork = m_frame->GetSteeringBody();
+
+    m_frontWheel->SetPos(fork->TransformPointLocalToParent(m_frame->GetFrontWheelLocation()),fork->GetRot());
     m_rearWheel->SetPos(
         m_frame->GetFrameBody()->TransformPointLocalToParent(m_frame->GetRearWheelLocation()), rot);
 }

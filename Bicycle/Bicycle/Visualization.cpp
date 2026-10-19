@@ -82,18 +82,25 @@ void AddBicycleVisuals(const BicycleFrame& frame, const BicycleWheel& front, con
     const ChVector3d rearAxle(-0.55, 0, -0.45);
     const ChVector3d crank(-0.10, 0, -0.45);
     const ChVector3d saddle(-0.22, 0, 0.08);
-    const ChVector3d head(0.55, 0, -0.02);
+    const auto fork = frame.GetSteeringBody();
+
+    const auto forkPointInFrame = [&](const ChVector3d& point) {
+        return body->TransformPointParentToLocal(
+            fork->TransformPointLocalToParent(point));
+        };
+
+    const auto pivot = forkPointInFrame(ChVector3d(0, 0, 0.40));
+    const auto head = forkPointInFrame(ChVector3d(0, 0, 0.53));
     AddTube(body, rearAxle, crank, 0.018, blue);
     AddTube(body, rearAxle, saddle, 0.018, blue);
     AddTube(body, crank, saddle, 0.025, blue);
     AddTube(body, saddle, head, 0.025, blue);
     AddTube(body, crank, head, 0.025, blue);
-    AddTube(body, head, ChVector3d(0.55, 0, -0.15), 0.03, blue);
+    AddTube(body, head, pivot, 0.03, blue);
     auto seat = std::make_shared<ChVisualShapeBox>(0.24, 0.15, 0.045);
     seat->SetColor(dark);
     body->AddVisualShape(seat, ChFramed(saddle + ChVector3d(0, 0, 0.04)));
 
-    const auto fork = frame.GetSteeringBody();
     for (double y : {-0.045, 0.045})
         AddTube(fork, ChVector3d(0, y, 0), ChVector3d(0, y, 0.35), 0.014, dark);
     AddTube(fork, ChVector3d(0, 0, 0.3), ChVector3d(0, 0, 0.58), 0.018, dark);

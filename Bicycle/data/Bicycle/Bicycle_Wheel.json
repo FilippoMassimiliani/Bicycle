@@ -2,14 +2,14 @@
   "Name": "Bicycle rim",
   "Type": "Wheel",
   "Template": "Wheel",
-  "Mass": 1,
+  "Mass": 0.93,
   "Inertia": [
-    0.045,
-    0.09,
-    0.045
+    0.03015,
+    0.04090,
+    0.03015
   ],
   "Visualization": {
-    "Radius": 0.31,
+    "Radius": 0.333,
     "Width": 0.025
   }
 }

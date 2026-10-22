@@ -10,6 +10,7 @@
 #include "chrono_vehicle/utils/ChSpeedController.h"
 #include "chrono/physics/ChLoadContainer.h"
 #include "chrono/physics/ChLoadsBody.h"
+#include "chrono/physics/ChBodyAuxRef.h"
 
 namespace Bicycle {
 // Bicicletta completa: il telaio contiene anche la forcella.
@@ -49,24 +50,26 @@ class Bicycle {
     std::shared_ptr<BicycleFrame> GetFrame() const { return m_frame; }
     std::shared_ptr<BicycleWheel> GetFrontWheel() const { return m_frontWheel; }
     std::shared_ptr<BicycleWheel> GetRearWheel() const { return m_rearWheel; }
+    std::shared_ptr<chrono::ChBodyAuxRef> GetRiderBody() const { return m_riderBody; }
 
   private:
     std::shared_ptr<BicycleFrame> m_frame;
     std::shared_ptr<BicycleWheel> m_frontWheel;
     std::shared_ptr<BicycleWheel> m_rearWheel;
 
-    struct RiderConfig {
+    struct RiderConfig { // togliere questo struct
         double mass;
         chrono::ChVector3d inertia;
+        chrono::ChVector3d inertiaoff;
+        chrono::ChVector3d refInFrame; // togliere? 
         chrono::ChVector3d com;
-        chrono::ChVector3d attachment;
         double stiffness;
         double damping;
     };
 
     RiderConfig m_riderConfig;
 
-	std::shared_ptr<chrono::ChBody> m_riderBody;
+	std::shared_ptr<chrono::ChBodyAuxRef> m_riderBody;
 	std::shared_ptr<chrono::ChLinkMatePrismatic> m_riderPrismatic;
 
 	std::shared_ptr<chrono::ChLoadContainer> m_riderLoads;

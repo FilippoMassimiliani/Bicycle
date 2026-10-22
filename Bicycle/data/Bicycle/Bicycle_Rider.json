@@ -1,8 +1,9 @@
 {
-  "mass_kg": 75.0,
-  "inertia_diagonal_kgm2": [5.0, 7.0, 3.0],
-  "com_in_frame_m": [0.0, 0.0, 0.30],
-  "attachment_in_frame_m": [0.0, 0.0, 0.0],
+  "mass_kg": 79.153,
+  "inertia_diagonal_kgm2": [7.819, 8.273, 2.355],
+  "inertia_off_diagonal_kgm2": [0.0, 0.0354, 0.0],
+  "ref_in_frame_m": [-0.264, 0.0, 0.522],
+  "com_in_rider_m": [0.199, 0.0, 0.097],
   "lateral_stiffness_Nm": 1500.0,
-  "lateral_damping_Nsm": 150.0
+  "lateral_damping_Nms": 150.0
 }

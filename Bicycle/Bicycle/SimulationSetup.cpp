@@ -15,7 +15,7 @@ bool m_debug = true;
 
 std::shared_ptr<Bicycle::Bicycle> m_bicycle;
 
-ChVector3d initPosition = ChVector3d(0.0, 0.0, 0.795);
+ChVector3d initPosition = ChVector3d(0.0, 0.0, 0.477);
 ChQuaterniond initRot = ChQuaterniond(QUNIT);
 
 std::shared_ptr<ChSystemSMC> m_system = std::make_shared<ChSystemSMC>();
@@ -28,7 +28,7 @@ void CreateSystem() {
 	// Set gravitational acceleration to 9.81 m/s^2 on z-axis (vertical)
 	m_system->SetGravitationalAcceleration(ChVector3d(0.0, 0.0, -9.81));
 
-    /*
+	/* // se non utilizzo più ChBodyBodyBushingSpherical, posso usare questo solver più veloce
 	m_system->SetSolverType(chrono::ChSolver::Type::BARZILAIBORWEIN);
 	m_system->GetSolver()->AsIterative()->SetMaxIterations(150);
     */

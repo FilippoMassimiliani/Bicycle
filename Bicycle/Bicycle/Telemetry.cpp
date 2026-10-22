@@ -19,8 +19,10 @@ void Telemetry::GetTelemetry(ChronoOutputStruct& data, const std::shared_ptr<Bic
 
 void Telemetry::GetStaticData(ChronoStaticDataStruct& data, const std::shared_ptr<Bicycle>& bicycle) const {
     const auto frame = bicycle->GetFrame();
-    const auto front = frame->GetFrameBody()->TransformPointParentToLocal(
-        frame->GetSteeringBody()->TransformPointLocalToParent(frame->GetFrontWheelLocation()));
+
+	const auto front = frame->GetFrameBody()->GetFrameRefToAbs().TransformPointParentToLocal(
+        frame->GetSteeringBody()->GetFrameRefToAbs().TransformPointLocalToParent
+		(frame->GetFrontWheelLocation()));
     const auto rear = frame->GetRearWheelLocation();
     for (int i = 0; i < 3; ++i) {
         data.frontWheelPos[i] = static_cast<float>(front[i]);

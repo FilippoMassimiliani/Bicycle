@@ -27,9 +27,9 @@ void BicycleWheel::Initialize(std::shared_ptr<ChBody> support,
     // Solo mozzo: cerchio e pneumatico aggiungono autonomamente massa e inerzia.
     m_wheelBody->SetMass(0.1);
     m_wheelBody->SetInertiaXX(ChVector3d(0.0001, 0.0001, 0.0001));
-    m_wheelBody->SetPos(support->TransformPointLocalToParent(location));
-    m_wheelBody->SetRot(support->GetRot());
-    m_wheelBody->SetLinVel(support->GetLinVel());
+    m_wheelBody->SetPos(support->GetFrameRefToAbs().TransformPointLocalToParent(location));
+    m_wheelBody->SetRot(support->GetFrameRefToAbs().GetRot());
+    m_wheelBody->SetLinVel(support->GetFrameRefToAbs().GetLinVel());
     m_wheelBody->EnableCollision(false);  // Contatto gestito soltanto dal pneumatico.
     system->AddBody(m_wheelBody);
 
@@ -45,7 +45,7 @@ void BicycleWheel::Initialize(std::shared_ptr<ChBody> support,
     m_wheelMotor = std::make_shared<ChLinkMotorRotationTorque>();
     m_wheelMotor->SetName(m_name + "_axle_torque");
     // Z del giunto lungo +Y della ruota; coppia positiva = marcia in avanti.
-    const auto jointRot = support->GetRot() * QuatFromAngleX(-CH_PI_2);
+    const auto jointRot = support->GetFrameRefToAbs().GetRot() * QuatFromAngleX(-CH_PI_2);
     m_wheelMotor->Initialize(m_wheelBody, support, ChFramed(m_wheelBody->GetPos(), jointRot));
     m_wheelMotor->SetTorqueFunction(m_torqueReference);
     system->AddLink(m_wheelMotor);

@@ -79,18 +79,21 @@ void AddBicycleVisuals(const BicycleFrame& frame, const BicycleWheel& front, con
     if (body->GetVisualModel()) body->GetVisualModel()->Clear();
     const ChColor blue(0.08f, 0.38f, 0.78f);
     const ChColor dark(0.12f, 0.14f, 0.18f);
-    const ChVector3d rearAxle(-0.55, 0, -0.45);
-    const ChVector3d crank(-0.10, 0, -0.45);
-    const ChVector3d saddle(-0.22, 0, 0.08);
+    const ChVector3d rearAxle(-0.495, 0.000, -0.144);
+    const ChVector3d crank(-0.10, 0, -0.194);
+    const ChVector3d saddle(-0.229, 0, 0.289);
+
+    // Centro della scatola che rappresenta la sella.
+    const ChVector3d saddleCenter(-0.264, 0, 0.4995);
     const auto fork = frame.GetSteeringBody();
 
     const auto forkPointInFrame = [&](const ChVector3d& point) {
-        return body->TransformPointParentToLocal(
-            fork->TransformPointLocalToParent(point));
+        return body->GetFrameRefToAbs().TransformPointParentToLocal(
+            fork->GetFrameRefToAbs().TransformPointLocalToParent(point));
         };
 
-    const auto pivot = forkPointInFrame(ChVector3d(0, 0, 0.40));
-    const auto head = forkPointInFrame(ChVector3d(0, 0, 0.53));
+    const auto pivot = forkPointInFrame(ChVector3d(0, 0, 0.30));
+    const auto head = forkPointInFrame(ChVector3d(0, 0, 0.43));
     AddTube(body, rearAxle, crank, 0.018, blue);
     AddTube(body, rearAxle, saddle, 0.018, blue);
     AddTube(body, crank, saddle, 0.025, blue);
@@ -99,12 +102,21 @@ void AddBicycleVisuals(const BicycleFrame& frame, const BicycleWheel& front, con
     AddTube(body, head, pivot, 0.03, blue);
     auto seat = std::make_shared<ChVisualShapeBox>(0.24, 0.15, 0.045);
     seat->SetColor(dark);
-    body->AddVisualShape(seat, ChFramed(saddle + ChVector3d(0, 0, 0.04)));
+    body->AddVisualShape(seat, ChFramed(saddleCenter));
+
+    // Reggisella: prosegue dal nodo del telaio fino dentro la sella.
+    AddTube(body, saddle, saddleCenter, 0.012, dark);
 
     for (double y : {-0.045, 0.045})
         AddTube(fork, ChVector3d(0, y, 0), ChVector3d(0, y, 0.35), 0.014, dark);
-    AddTube(fork, ChVector3d(0, 0, 0.3), ChVector3d(0, 0, 0.58), 0.018, dark);
-    AddTube(fork, ChVector3d(0, -0.27, 0.58), ChVector3d(0, 0.27, 0.58), 0.015, dark);
+    // Prolungamento del cannotto.
+    AddTube(fork, ChVector3d(0, 0, 0.30), ChVector3d(0, 0, 0.56), 0.018, dark);
+    // Attacco manubrio.
+    AddTube(fork,ChVector3d(0, 0, 0.56),ChVector3d(0.08, 0, 0.56),0.015, dark);
+
+    // Barra manubrio larga 420 mm.
+    AddTube(fork,ChVector3d(0.08, -0.21, 0.56),ChVector3d(0.08, 0.21, 0.56),0.015, dark);
+
     AddWheelVisuals(front);
     AddWheelVisuals(rear);
 }

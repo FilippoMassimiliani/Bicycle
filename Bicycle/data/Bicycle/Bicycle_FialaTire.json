@@ -10,7 +10,7 @@
   ],
   "Coefficient of Friction": 0.8,
   "Fiala Parameters": {
-    "Unloaded Radius": 0.35,
+    "Unloaded Radius": 0.333,
     "Width": 0.04,
     "Vertical Stiffness": 60000,
     "Vertical Damping": 300,

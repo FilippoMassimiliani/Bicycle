@@ -144,7 +144,7 @@ void CreateVisualization() {
     );
     if (!vis->GetDevice()) throw std::runtime_error("Impossibile inizializzare Irrlicht");
     vis->AddTypicalLights();
-    vis->AddCamera(bicycle.GetPos() + ChVector3d(-2.8, -3.8, 1.8), bicycle.GetPos());
+    vis->AddCamera(bicycle.GetPos() + ChVector3d(-2.8, 0.0, 1.8), bicycle.GetPos());
     nextRenderTime = std::chrono::steady_clock::now();
     log_printf(L"Visualization created.");
 }
@@ -158,7 +158,7 @@ bool UpdateVisualization() {
     const auto& bicycle = *m_bicycle;
     // Camera solidale alla direzione del telaio, centrata sulla bicicletta.
     const auto target = bicycle.GetPos();
-    vis->SetCameraPosition(target + bicycle.GetRot().Rotate(ChVector3d(-2.8, -3.8, 1.8)));
+    vis->SetCameraPosition(target + bicycle.GetRot().Rotate(ChVector3d(-2.8, 0.0, 1.8)));
     vis->SetCameraTarget(target);
     vis->BeginScene(true, true, ChColor(0.82f, 0.88f, 0.94f));
     vis->Render();

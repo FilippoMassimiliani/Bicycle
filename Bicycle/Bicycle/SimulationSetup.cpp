@@ -43,7 +43,7 @@ void CreateSystem() {
 
 void CreateBicycle() {
     m_bicycle = std::make_shared<Bicycle::Bicycle>();
-    m_bicycle->Initialize(m_system, initPosition, initRot);
+    m_bicycle->Initialize(m_system, initPosition, initRot, step_size);
 }
 
 void ResetSimulation() {
@@ -65,6 +65,7 @@ void ResetSimulation() {
     m_system->SetChTime(0);
     m_bicycle->GetFrame()->ResetRollControl();
     m_bicycle->ResetSpeedControl();
+	m_bicycle->GetRider()->ResetReference();
     currentPosition = m_bicycle->GetPos();
     forwardAxis = m_bicycle->GetRot().GetAxisX();
     tpCount = 0;

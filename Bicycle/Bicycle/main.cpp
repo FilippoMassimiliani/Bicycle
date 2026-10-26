@@ -42,14 +42,15 @@ void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
 }
 
 void WriteHeader(std::ofstream& file) {
-    file << "time,x,y,z,roll,pitch,yaw,steerPos,steering,rear_torque,front_omega,rear_omega,front_Fz,rear_Fz\n";
+    file << "time,x,y,z,roll,pitch,yaw,steerPos,steering,rear_torque,front_omega,rear_omega,front_Fz,rear_Fz,inputY,filteredY,actualY\n";
 }
 
 void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
     file << output.time << ',' << output.position.x() << ',' << output.position.y() << ','
          << output.position.z() << ',' << output.roll << ',' << output.pitch << ',' << output.yaw << ','
          << output.steerPos << ',' << output.steering << ',' << output.rearTorque << ',' << output.frontOmega << ','
-         << output.rearOmega << ',' << output.frontFz << ',' << output.rearFz << '\n';
+         << output.rearOmega << ',' << output.frontFz << ',' << output.rearFz << ',' << output.inputY << ','
+         << output.filteredY << ',' << output.actualY << '\n';
 }
 
 int main(int argc, char* argv[]) {
@@ -114,6 +115,8 @@ int main(int argc, char* argv[]) {
     double sysTime = 0.0;
     double tempoDiBuioComandi = 0.0;
     double steer = 0.0;
+    double com = 0.0;
+    double torque = 0.0;
     bool realtime = true;
     auto start = std::chrono::high_resolution_clock::now();
     auto end = start;
@@ -186,12 +189,6 @@ int main(int argc, char* argv[]) {
         }
         start = std::chrono::high_resolution_clock::now();
 
-        if (simStatus == SimStatus::RUNNING) {
-            m_bicycle->UpdateSpeedControl(m_system->GetChTime(), step_size);
-
-            SimLoop(m_bicycle, step_size);
-        }
-
         // Spin in place to maintain soft real-time.
         realtime_timer.Spin(step_size);
 
@@ -231,19 +228,50 @@ int main(int argc, char* argv[]) {
                 if (steer > 0.0) steer = std::max(0.0, steer - 0.001);
                 else if (steer < 0.0) steer = std::min(0.0, steer + 0.001);
             }
+            if ((GetAsyncKeyState('I') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+                com = std::min(1.0, com + 0.001);
+            }
+            if ((GetAsyncKeyState('O') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+                com = std::max(-1.0, com - 0.001);
+            }
+            if (!(GetAsyncKeyState('I') & 0x8000) && !(GetAsyncKeyState('O') & 0x8000) &&
+                sysTime > tempoDiBuioComandi + 0.02) {
+                if (com > 0.0) com = std::max(0.0, com - 0.001);
+                else if (com < 0.0) com = std::min(0.0, com + 0.001);
+            }
+
+
             m_bicycle->UpdateSteering(steer);
+            m_bicycle->UpdateCom(com);
             m_bicycle->SetTargetSpeed(5.0);
 			std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
         } else {
             steer = inputData.channel[0];
+			torque = inputData.channel[1];
+            com = inputData.channel[2];
             m_bicycle->UpdateSteering(steer);
-            // Per la bicicletta il canale 1 e' la coppia posteriore in Nm.
-            m_bicycle->SetWheelTorque(inputData.channel[1]);
+            m_bicycle->SetWheelTorque(torque);
+			m_bicycle->UpdateCom(com);
         }
+        if (simStatus == SimStatus::RUNNING) {
+            m_bicycle->UpdateSpeedControl(m_system->GetChTime(), step_size);
+
+            SimLoop(m_bicycle, step_size);
+        }
+
+
+		const auto rider = m_bicycle->GetRider();
+        const double inputY = rider->GetMeasuredComY();
+        const double filteredY = rider->GetFilteredComY();
+        const double actualY = m_bicycle->GetFrame()->GetFrameBody()->GetFrameRefToAbs().
+            TransformPointParentToLocal(rider->GetPos()).y();
 
         telemetry.GetTelemetry(outputData, m_bicycle);
         outputData.trackPos = positionOnTrack;
         outputData.steerPos = steer;
+        outputData.inputY = inputY;
+        outputData.filteredY = filteredY;
+        outputData.actualY = actualY;
         shm.write(packetID, outputData);
         packetID++;
         sysTime += step_size;
@@ -252,6 +280,8 @@ int main(int argc, char* argv[]) {
             resetRequired = false;
             ResetSimulation();
             steer = 0.0;
+            com = 0.0;
+            torque = 0.0;
             pause = true;
             simStatus = SimStatus::PAUSE;
             telemetry.GetTelemetry(outputData, m_bicycle);

@@ -29,5 +29,8 @@ struct ChronoOutputStruct {
     double rearFz = 0.0;
     int32_t status = 0;
     float trackPos = 0.0f;
+    double inputY = 0.0;
+    double filteredY = 0.0;
+    double actualY = 0.0;
 };
 #endif

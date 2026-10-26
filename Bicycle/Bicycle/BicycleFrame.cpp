@@ -21,7 +21,7 @@ void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
     m_frameBody->SetInertiaXX(ChVector3d(0.290, 0.476, 0.249));
     m_frameBody->SetInertiaXY(ChVector3d(0.0, -0.050, 0.0));
     m_frameBody->SetFrameCOMToRef(ChFramed(ChVector3d(-0.115, 0, 0), QUNIT));
-	m_frameBody->SetFrameRefToAbs(ChFramed(startPos, startRot)); // EQUIVALENTE A:?
+	m_frameBody->SetFrameRefToAbs(ChFramed(startPos, startRot));
     system->AddBody(m_frameBody);
 
     m_steeringBody = std::make_shared<ChBodyAuxRef>();

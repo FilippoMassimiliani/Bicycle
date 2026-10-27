@@ -1,0 +1,30 @@
+#ifndef BICYCLE_CONTROLLER_H
+#define BICYCLE_CONTROLLER_H
+
+#include <memory>
+#include "Bicycle.h"
+#include "chrono_vehicle/utils/ChSpeedController.h"
+#include "chrono/utils/ChControllers.h"
+
+namespace Bicycle {
+// Bicicletta completa: il telaio contiene anche la forcella.
+class BicycleController {
+  public:
+    void Initialize(std::shared_ptr<Bicycle> bicycle);
+    void SetTargetSpeed(double speed);
+	void UpdateSpeedControl(double time, double step);
+	void UpdateRollControl(double time);
+	void ResetSpeedControl();
+	void ResetRollControl();
+
+  private:
+	  std::shared_ptr<Bicycle> m_bicycle;
+	chrono::vehicle::ChSpeedController m_speedController;
+	chrono::utils::ChControllerPID m_rollPID;
+	double m_targetSpeed = 0.0;  // m/s
+	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
+	double m_maxBrakeTorque = 100.0;  // Nm, limite provvisorio da tarare
+	double m_maxRollTorque = 500.0; // Nm, limite provvisorio da tarare
+};
+}  // namespace Bicycle
+#endif

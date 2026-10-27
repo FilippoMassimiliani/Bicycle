@@ -2,6 +2,8 @@
 #include "SimulationSetup.h"
 #include "Common/utils/Diag.h"
 
+#include <memory>
+#include "chrono_irrlicht/ChVisualSystemIrrlicht.h"
 #include <chrono>
 #include <cmath>
 #include <stdexcept>

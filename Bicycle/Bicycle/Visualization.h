@@ -1,9 +1,7 @@
 #ifndef BICYCLE_VISUALIZATION_H
 #define BICYCLE_VISUALIZATION_H
 
-#include <memory>
-#include "Bicycle.h"
-#include "chrono_irrlicht/ChVisualSystemIrrlicht.h"
+#include "chrono/assets/ChVisualSystem.h"
 
 namespace Bicycle {
 // Sole funzioni: nessuna ulteriore classe applicativa.

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 #include "chrono/physics/ChBodyEasy.h"
+#include "chrono/functions/ChFunctionConst.h"
 
 using namespace chrono;
 
@@ -45,28 +46,10 @@ void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
     m_steeringMotor->Initialize(m_steeringBody,m_frameBody,ChFramed(pivot, m_steeringBody->GetFrameRefToAbs().GetRot()));
     m_steeringMotor->SetAngleFunction(std::make_shared<ChFunctionConst>(0.0));
     system->AddLink(m_steeringMotor);
-
-	m_rollPID.SetGains(1700.0, 0.0, 400.0); // Kp, Kd, Ki
-    m_rollPID.Reset();
 }
-
-void BicycleFrame::UpdateRollControl() {
-    const double time = m_frameBody->GetSystem()->GetChTime();
-    const double error = -GetRoll();
-
-    double torque = m_rollPID.GetOutput(error, time);
-    torque = std::clamp(torque, -m_maxRollTorque, m_maxRollTorque);
-
+void BicycleFrame::SetRollTorque(double torque) {
     m_frameBody->EmptyAccumulators();
-    m_frameBody->AccumulateTorque(
-        ChVector3d(torque, 0, 0),
-        true
-    );
-}
-
-void BicycleFrame::ResetRollControl() {
-    m_rollPID.Reset();
-    m_frameBody->EmptyAccumulators();
+    m_frameBody->AccumulateTorque(ChVector3d(torque, 0, 0), true);
 }
 
 void BicycleFrame::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
@@ -78,9 +61,6 @@ void BicycleFrame::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
     m_steeringBody->SetFrameRefToAbs(ChFrame<>{m_frameBody->GetFrameRefToAbs().TransformPointLocalToParent(ChVector3d(0.495, 0, -0.144)), rot * QuatFromAngleY(-m_casterAngle)});
     m_steeringBody->ForceToRest();
     m_steeringBody->EmptyAccumulators();
-
-	// Reset PID controller and clear any accumulated torques.
-    ResetRollControl();
 }
 
 void BicycleFrame::UpdateSteering(double steer) {

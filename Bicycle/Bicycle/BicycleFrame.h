@@ -4,10 +4,7 @@
 #include <memory>
 #include "chrono/physics/ChBody.h"
 #include "chrono/physics/ChSystem.h"
-#include "chrono/physics/ChLinkMate.h"
 #include "chrono/physics/ChLinkMotorRotationAngle.h"
-#include "chrono/functions/ChFunctionConst.h"
-#include "chrono/utils/ChControllers.h"
 #include "chrono/physics/ChBodyAuxRef.h"
 
 namespace Bicycle {
@@ -21,8 +18,7 @@ class BicycleFrame {
     void SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot);
     // Comando normalizzato [-1, 1].
     void UpdateSteering(double steer);
-    void UpdateRollControl();
-	void ResetRollControl();
+	void SetRollTorque(double torque);
     double GetSteerAngle() const { return m_steeringMotor->GetMotorAngle(); }
 
     std::shared_ptr<chrono::ChBody> GetFrameBody() const { return m_frameBody; }
@@ -44,9 +40,6 @@ class BicycleFrame {
 
     // Inclinazione del cannotto rispetto alla verticale.
     double m_casterAngle = 15.8 * chrono::CH_DEG_TO_RAD;
-
-    chrono::utils::ChControllerPID m_rollPID;
-    double m_maxRollTorque = 500.0; // Nm: limite provvisorio da tarare
 };
 }  // namespace Bicycle
 #endif

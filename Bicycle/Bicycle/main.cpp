@@ -25,6 +25,7 @@ void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
     const double time = m_system->GetChTime();
     m_terrain->Synchronize(time);
     bicycle->Synchronize(time, *m_terrain);
+    m_bicycleController->UpdateRollControl(time);
     bicycle->Advance(step_size);
     currentPosition = bicycle->GetPos();
     forwardAxis = bicycle->GetRot().GetAxisX();
@@ -106,6 +107,7 @@ int main(int argc, char* argv[]) {
     // 2 - Create a RigidTerrain from Wavefront OBJ files.
     CreateTerrain(m_system);
     CreateBicycle();
+	CreateController();
     Bicycle::CreateVisualization();
 
     telemetry.GetStaticData(staticData, m_bicycle);
@@ -128,9 +130,9 @@ int main(int argc, char* argv[]) {
     SimLoop(m_bicycle, step_size);
     m_system->ResetNumSteps();
     m_system->GetTimestepper()->SetTime(0);
-    m_system->SetChTime(0);
-    m_bicycle->GetFrame()->ResetRollControl();
-    m_bicycle->ResetSpeedControl();
+    m_system->SetChTime(0); 
+    m_bicycleController->ResetRollControl();
+    m_bicycleController->ResetSpeedControl();
     telemetry.GetTelemetry(outputData, m_bicycle);
     realtime_timer.EnableRealtime(true);
 
@@ -217,24 +219,24 @@ int main(int argc, char* argv[]) {
                 realtime_timer.EnableRealtime(realtime);
                 log_printf(L"Realtime command.");
             }
-            if ((GetAsyncKeyState('R') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+            if ((GetAsyncKeyState('E') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
                 steer = std::min(1.0, steer + 0.001);
             }
-            if ((GetAsyncKeyState('E') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+            if ((GetAsyncKeyState('R') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
                 steer = std::max(-1.0, steer - 0.001);
             }
-            if (!(GetAsyncKeyState('R') & 0x8000) && !(GetAsyncKeyState('E') & 0x8000) &&
+            if (!(GetAsyncKeyState('E') & 0x8000) && !(GetAsyncKeyState('R') & 0x8000) &&
                 sysTime > tempoDiBuioComandi + 0.02) {
                 if (steer > 0.0) steer = std::max(0.0, steer - 0.001);
                 else if (steer < 0.0) steer = std::min(0.0, steer + 0.001);
             }
-            if ((GetAsyncKeyState('I') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+            if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
                 com = std::min(1.0, com + 0.001);
             }
-            if ((GetAsyncKeyState('O') & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
+            if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
                 com = std::max(-1.0, com - 0.001);
             }
-            if (!(GetAsyncKeyState('I') & 0x8000) && !(GetAsyncKeyState('O') & 0x8000) &&
+            if (!(GetAsyncKeyState(VK_LEFT) & 0x8000) && !(GetAsyncKeyState(VK_RIGHT) & 0x8000) &&
                 sysTime > tempoDiBuioComandi + 0.02) {
                 if (com > 0.0) com = std::max(0.0, com - 0.001);
                 else if (com < 0.0) com = std::min(0.0, com + 0.001);
@@ -243,8 +245,8 @@ int main(int argc, char* argv[]) {
 
             m_bicycle->UpdateSteering(steer);
             m_bicycle->UpdateCom(com);
-            m_bicycle->SetTargetSpeed(5.0);
-			std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
+            m_bicycleController->SetTargetSpeed(5.0);
+			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
         } else {
             steer = inputData.channel[0];
 			torque = inputData.channel[1];
@@ -254,7 +256,7 @@ int main(int argc, char* argv[]) {
 			m_bicycle->UpdateCom(com);
         }
         if (simStatus == SimStatus::RUNNING) {
-            m_bicycle->UpdateSpeedControl(m_system->GetChTime(), step_size);
+            m_bicycleController->UpdateSpeedControl(m_system->GetChTime(), step_size);
 
             SimLoop(m_bicycle, step_size);
         }

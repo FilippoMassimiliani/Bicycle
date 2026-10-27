@@ -24,9 +24,6 @@ void Bicycle::Initialize(std::shared_ptr<chrono::ChSystem> system,
                             wheelFile, tireFile);
     m_rider = std::make_shared<BicycleRider>();
     m_rider->Initialize(system, m_frame->GetFrameBody(), step_size);
-
-    m_speedController.SetGains(100.0, 0.0, 0.0);
-    m_speedController.Reset(m_frame->GetFrameBody()->GetFrameRefToAbs());
 }
 
 void Bicycle::Synchronize(double time, const chrono::vehicle::ChTerrain& terrain) {
@@ -36,9 +33,6 @@ void Bicycle::Synchronize(double time, const chrono::vehicle::ChTerrain& terrain
 }
 
 void Bicycle::Advance(double step_size) {
-	// Aggiorna il controllo del rollio prima di calcolare le forze sulle ruote.
-    m_frame->UpdateRollControl();
-    
     m_frontWheel->Advance(step_size);
     m_rearWheel->Advance(step_size);
 	m_rider->Advance();
@@ -55,33 +49,8 @@ void Bicycle::UpdateCom(double comY) {
 void Bicycle::SetWheelTorque(double torque) {
     m_rearWheel->SetWheelTorque(torque);
 }
-
-void Bicycle::SetTargetSpeed(double speed) {
-    m_targetSpeed = speed;
-}
-
-void Bicycle::UpdateSpeedControl(double time, double step) {
-    const auto& frame =
-        m_frame->GetFrameBody()->GetFrameRefToAbs();
-
-    const double requestedTorque =
-        m_speedController.Advance(
-            frame, m_targetSpeed, time, step);
-
-    const double appliedTorque = std::clamp(
-        requestedTorque,
-        -m_maxBrakeTorque,
-        m_maxDriveTorque);
-
-    m_rearWheel->SetWheelTorque(appliedTorque);
-}
-
-void Bicycle::ResetSpeedControl() {
-    m_speedController.Reset(
-        m_frame->GetFrameBody()->GetFrameRefToAbs());
-
-    m_targetSpeed = 0.0;
-    m_rearWheel->SetWheelTorque(0.0);
+void Bicycle::SetRollTorque(double torque) {
+	m_frame->SetRollTorque(torque);
 }
 
 void Bicycle::SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot) {

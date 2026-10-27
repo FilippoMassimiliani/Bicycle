@@ -38,7 +38,6 @@ void BicycleRider::Initialize(std::shared_ptr<ChSystem> system, std::shared_ptr<
     m_rider->EnableCollision(false);
     system->Add(m_rider);
 
-    //m_neutralComY = support->GetFrameRefToAbs().TransformPointParentToLocal(m_rider->GetPos()).y();
 	m_riderMotor = std::make_shared<chrono::ChLinkMotorLinearPosition>();
 	m_riderMotor->SetName("rider_motor");
 	m_riderMotor->SetGuideConstraint(chrono::ChLinkMotorLinear::GuideConstraint::PRISMATIC);
@@ -49,35 +48,7 @@ void BicycleRider::Initialize(std::shared_ptr<ChSystem> system, std::shared_ptr<
     m_riderMotor->SetMotionFunction(m_riderMotorFunction);
 	system->AddLink(m_riderMotor);
 }
-/*
-void BicycleRider::UpdateSteering(double steer) {
-    m_frame->UpdateSteering(steer);
-}
 
-void BicycleRider::UpdateSpeedControl(double time, double step) {
-    const auto& frame =
-        m_frame->GetFrameBody()->GetFrameRefToAbs();
-
-    const double requestedTorque =
-        m_speedController.Advance(
-            frame, m_targetSpeed, time, step);
-
-    const double appliedTorque = std::clamp(
-        requestedTorque,
-        -m_maxBrakeTorque,
-        m_maxDriveTorque);
-
-    m_rearWheel->SetWheelTorque(appliedTorque);
-}
-
-void BicycleRider::ResetSpeedControl() {
-    m_speedController.Reset(
-        m_frame->GetFrameBody()->GetFrameRefToAbs());
-
-    m_targetSpeed = 0.0;
-    m_rearWheel->SetWheelTorque(0.0);
-}
-*/
 void BicycleRider::UpdateCom(double comY) {
 	m_measuredComY = comY;
 }

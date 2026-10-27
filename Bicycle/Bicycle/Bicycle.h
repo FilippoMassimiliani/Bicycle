@@ -1,17 +1,10 @@
 #ifndef BICYCLE_H
 #define BICYCLE_H
 
-#include <string>
 #include "BicycleFrame.h"
 #include "BicycleWheel.h"
 #include "BicycleRider.h"
 #include "chrono/physics/ChBody.h"
-#include "chrono/physics/ChLinkMate.h"
-#include "chrono/physics/ChLinkTSDA.h"
-#include "chrono_vehicle/utils/ChSpeedController.h"
-#include "chrono/physics/ChLoadContainer.h"
-#include "chrono/physics/ChLoadsBody.h"
-#include "chrono/physics/ChBodyAuxRef.h"
 
 namespace Bicycle {
 // Bicicletta completa: il telaio contiene anche la forcella.
@@ -26,10 +19,8 @@ class Bicycle {
     void UpdateSteering(double steer);
     void UpdateCom(double comY);
     void SetWheelTorque(double torque);
+	void SetRollTorque(double torque);
     void SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot);
-    void SetTargetSpeed(double speed);
-	void UpdateSpeedControl(double time, double step);
-	void ResetSpeedControl();
 
     chrono::ChVector3d GetPos() const { return m_frame->GetPos(); }
     chrono::ChQuaterniond GetRot() const { return m_frame->GetRot(); }
@@ -59,12 +50,6 @@ class Bicycle {
     std::shared_ptr<BicycleWheel> m_frontWheel;
     std::shared_ptr<BicycleWheel> m_rearWheel;
 	std::shared_ptr<BicycleRider> m_rider;
-	chrono::vehicle::ChSpeedController m_speedController;
-	double m_targetSpeed = 0.0;  // m/s
-	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
-	double m_maxBrakeTorque = 100.0;  // Nm, limite provvisorio da tarare
-
-
 };
 }  // namespace Bicycle
 #endif

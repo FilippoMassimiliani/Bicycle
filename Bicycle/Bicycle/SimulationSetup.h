@@ -3,6 +3,7 @@
 #define SIMULATIONSETUP_H
 
 #include "Bicycle.h"
+#include "BicycleController.h"
 #include "Common/RealTimeTimer.h"
 #include "chrono/physics/ChSystemSMC.h"
 
@@ -21,6 +22,7 @@ extern bool m_debug;
 
 // Oggetto bicicletta completo.
 extern std::shared_ptr<Bicycle::Bicycle> m_bicycle;
+extern std::shared_ptr<Bicycle::BicycleController> m_bicycleController;
 
 extern chrono::ChVector3d initPosition;
 extern chrono::ChQuaterniond initRot;
@@ -32,6 +34,7 @@ extern RealtimeTimer realtime_timer;
 
 void CreateSystem();
 void CreateBicycle();
+void CreateController();
 void ResetSimulation();
 
 #endif

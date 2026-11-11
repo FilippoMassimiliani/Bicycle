@@ -67,7 +67,7 @@ void BicycleRider::Synchronize(double time) {
 }
 void BicycleRider::Advance() {
 	m_filteredComY = m_positionFilter.Filter(m_measuredComY);
-	m_riderMotorFunction->SetSetpoint(m_filteredComY, m_time);
+	m_riderMotorFunction->SetSetpoint(m_measuredComY, m_time);
 }
 void BicycleRider::ResetReference() {
     m_measuredComY = 0.0;

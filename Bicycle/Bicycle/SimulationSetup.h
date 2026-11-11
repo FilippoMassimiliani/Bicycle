@@ -36,5 +36,5 @@ void CreateSystem();
 void CreateBicycle();
 void CreateController();
 void ResetSimulation();
-
+void ApplyInitialSpeed();
 #endif

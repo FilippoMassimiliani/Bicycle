@@ -30,6 +30,8 @@ namespace Bicycle {
         double GetRoll() const;
         double GetPitch() const;
         double GetYaw() const;
+        double GetLateralSpeed() const { return m_riderMotor->GetMotorPosDt(); }
+        double GetLateralAcc() const { return m_riderMotor->GetMotorPosDt2(); }
         double GetMeasuredComY() const { return m_measuredComY; }
         double GetFilteredComY() const { return m_riderMotorFunction->GetSetpoint(); }
         // Accesso ai componenti per la costruzione della sola geometria visuale.

@@ -4,7 +4,7 @@
 #include <memory>
 #include "chrono/physics/ChBody.h"
 #include "chrono/physics/ChSystem.h"
-#include "chrono/physics/ChLinkMotorRotationAngle.h"
+#include "chrono/physics/ChLinkMotorRotationTorque.h"
 #include "chrono/physics/ChBodyAuxRef.h"
 
 namespace Bicycle {
@@ -20,6 +20,10 @@ class BicycleFrame {
     void UpdateSteering(double steer);
 	void SetRollTorque(double torque);
     double GetSteerAngle() const { return m_steeringMotor->GetMotorAngle(); }
+    double GetSteerRate() const { return m_steeringMotor->GetMotorAngleDt(); }
+    double GetSteerAcc() const { return m_steeringMotor->GetMotorAngleDt2(); }
+    double GetSteerTorque() const { return m_steeringMotor->GetMotorTorque(); }
+
 
     std::shared_ptr<chrono::ChBody> GetFrameBody() const { return m_frameBody; }
     std::shared_ptr<chrono::ChBody> GetSteeringBody() const { return m_steeringBody; }
@@ -35,7 +39,7 @@ class BicycleFrame {
   private:
     std::shared_ptr<chrono::ChBodyAuxRef> m_frameBody;
     std::shared_ptr<chrono::ChBodyAuxRef> m_steeringBody;
-    std::shared_ptr<chrono::ChLinkMotorRotationAngle> m_steeringMotor;
+    std::shared_ptr<chrono::ChLinkMotorRotationTorque> m_steeringMotor;
     double m_maxSteerAngle = 45.0 * chrono::CH_DEG_TO_RAD;
 
     // Inclinazione del cannotto rispetto alla verticale.

@@ -39,12 +39,12 @@ void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
     m_steeringBody->EnableCollision(false);
     system->AddBody(m_steeringBody);
 
-    m_steeringMotor = std::make_shared<ChLinkMotorRotationAngle>();
+    m_steeringMotor = std::make_shared<ChLinkMotorRotationTorque>();
     m_steeringMotor->SetName("steering_position_motor");
     // Punto sul cannotto, a 0.30 m dal mozzo lungo Z della forcella.
     const auto pivot = m_steeringBody->GetFrameRefToAbs().TransformPointLocalToParent(ChVector3d(0, 0, 0.30));
     m_steeringMotor->Initialize(m_steeringBody,m_frameBody,ChFramed(pivot, m_steeringBody->GetFrameRefToAbs().GetRot()));
-    m_steeringMotor->SetAngleFunction(std::make_shared<ChFunctionConst>(0.0));
+    m_steeringMotor->SetTorqueFunction(std::make_shared<ChFunctionConst>(0.0));
     system->AddLink(m_steeringMotor);
 }
 void BicycleFrame::SetRollTorque(double torque) {
@@ -64,9 +64,11 @@ void BicycleFrame::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
 }
 
 void BicycleFrame::UpdateSteering(double steer) {
+    /*
     auto steerAngleFunction = std::make_shared<ChFunctionConst>(
         std::clamp(steer, -1.0, 1.0) * m_maxSteerAngle);
     m_steeringMotor->SetAngleFunction(steerAngleFunction);
+    */
 }
 
 ChVector3d BicycleFrame::GetPos() const {

@@ -22,7 +22,12 @@ class BicycleWheel {
     // Riposiziona il corpo esistente senza reinizializzare cerchio e pneumatico.
     void SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot);
     void SetWheelTorque(double torque);
+    double GetRotationSpeed() const { return m_wheelMotor->GetMotorAngleDt(); }
     double GetWheelTorque() const { return m_torqueReference->GetConstant(); }
+    double GetSlipAngle() const { return m_tire->GetSlipAngle(); }
+    double GetCamberAngle() const { return m_tire->GetCamberAngle(); }
+    double GetLongitudinalSlip() const { return m_tire->GetLongitudinalSlip(); }
+
     void Synchronize(double time, const chrono::vehicle::ChTerrain& terrain);
     // Calcola e applica i carichi; NON integra il ChSystem.
     // Chiamare una volta per passo, dopo Synchronize e prima di DoStepDynamics.
@@ -31,6 +36,7 @@ class BicycleWheel {
     std::shared_ptr<chrono::ChBody> GetWheelBody() const { return m_wheelBody; }
     std::shared_ptr<chrono::vehicle::ChTire> GetTire() const { return m_tire; }
     chrono::ChVector3d GetPos() const;
+    chrono::ChVector3d GetTireForceContact() const;
     double GetAngularSpeed() const;
 
   private:

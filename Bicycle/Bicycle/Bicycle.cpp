@@ -12,7 +12,7 @@ void Bicycle::Initialize(std::shared_ptr<chrono::ChSystem> system,
                          const chrono::ChQuaterniond& startRot,
                          double step_size) {
     const auto wheelFile = chrono::GetChronoDataFile("Bicycle/Bicycle_Wheel.json");
-    const auto tireFile = chrono::GetChronoDataFile("Bicycle/Bicycle_FialaTire.json");
+    const auto tireFile = chrono::GetChronoDataFile("Bicycle/Bicycle_Pac89Tire_T04.json");
     m_frame = std::make_shared<BicycleFrame>();
     m_frame->Initialize(system, startPos, startRot);
     m_frontWheel = std::make_shared<BicycleWheel>("front");

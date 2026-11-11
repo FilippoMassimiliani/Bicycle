@@ -8,7 +8,7 @@ void Telemetry::GetTelemetry(ChronoOutputStruct& data, const std::shared_ptr<Bic
     data.roll = bicycle->GetRoll();
     data.pitch = bicycle->GetPitch();
     data.yaw = bicycle->GetYaw();
-    data.steering = bicycle->GetSteerAngle();
+    data.outputSteer = bicycle->GetSteerAngle();
     data.rearTorque = bicycle->GetWheelTorque();
     data.frontOmega = bicycle->GetFrontWheelAngularSpeed();
     data.rearOmega = bicycle->GetRearWheelAngularSpeed();

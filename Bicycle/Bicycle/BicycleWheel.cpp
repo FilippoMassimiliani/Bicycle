@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include "chrono/physics/ChSystem.h"
 #include "chrono_vehicle/wheeled_vehicle/wheel/Wheel.h"
-#include "chrono_vehicle/wheeled_vehicle/tire/FialaTire.h"
+#include "chrono_vehicle/wheeled_vehicle/tire/Pac89Tire.h"
 
 using namespace chrono;
 using namespace chrono::vehicle;
@@ -20,7 +20,8 @@ void BicycleWheel::Initialize(std::shared_ptr<ChBody> support,
 
     auto system = support->GetSystem();
     auto wheel = std::make_shared<Wheel>(wheelJson);
-    auto tire = std::make_shared<FialaTire>(tireJson);
+    auto tire = std::make_shared<Pac89Tire>(tireJson);
+    tire->SetGammaLimit(30.0); //  INCREMENTARE
 
     m_wheelBody = std::make_shared<ChBody>();
     m_wheelBody->SetName(m_name + "_hub");
@@ -74,6 +75,10 @@ void BicycleWheel::Advance(double step) {
 }
 ChVector3d BicycleWheel::GetPos() const {
     return m_wheelBody->GetPos();
+}
+ChVector3d BicycleWheel::GetTireForceContact() const {
+    ChCoordsys<> contactFrame;
+    return m_tire->ReportTireForceLocal(nullptr, contactFrame).force;
 }
 double BicycleWheel::GetAngularSpeed() const {
     return m_wheelBody->GetAngVelLocal().y();

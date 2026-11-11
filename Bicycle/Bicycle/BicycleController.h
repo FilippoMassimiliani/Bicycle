@@ -24,7 +24,7 @@ class BicycleController {
 	double m_targetSpeed = 0.0;  // m/s
 	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
 	double m_maxBrakeTorque = 100.0;  // Nm, limite provvisorio da tarare
-	double m_maxRollTorque = 500.0; // Nm, limite provvisorio da tarare
+	double m_maxRollTorque = 0.0; // Nm, limite provvisorio da tarare
 };
 }  // namespace Bicycle
 #endif

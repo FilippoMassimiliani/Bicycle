@@ -43,18 +43,61 @@ void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
 }
 
 void WriteHeader(std::ofstream& file) {
-    file << "time,x,y,z,roll,pitch,yaw,steerPos,steering,rear_torque,front_omega,rear_omega,front_Fz,rear_Fz,inputY,filteredY,actualY\n";
+    file << "time,x,y,z,speed"
+        << ",roll_deg,pitch_deg,yaw_deg"
+        << ",inputSteer,outputSteer"
+        << ",rear_torque,steer_torque"
+        << ",front_omega_deg_s,rear_omega_deg_s"
+        << ",inputY,filteredY,actualY"
+        << ",front_slip_angle_deg"
+        << ",front_camber_deg"
+        << ",front_longitudinal_slip"
+        << ",front_Fx,front_Fy,front_Fz"
+        << ",rear_slip_angle_deg"
+        << ",rear_camber_deg"
+        << ",rear_longitudinal_slip"
+        << ",rear_Fx,rear_Fy,rear_Fz"
+        << '\n';
 }
 
 void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
-    file << output.time << ',' << output.position.x() << ',' << output.position.y() << ','
-         << output.position.z() << ',' << output.roll << ',' << output.pitch << ',' << output.yaw << ','
-         << output.steerPos << ',' << output.steering << ',' << output.rearTorque << ',' << output.frontOmega << ','
-         << output.rearOmega << ',' << output.frontFz << ',' << output.rearFz << ',' << output.inputY << ','
-         << output.filteredY << ',' << output.actualY << '\n';
+    file << output.time << ','
+        << output.position.x() << ','
+        << output.position.y() << ','
+        << output.position.z() << ','
+        << output.speed << ','
+        << output.roll * chrono::CH_RAD_TO_DEG << ','
+        << output.pitch * chrono::CH_RAD_TO_DEG << ','
+        << output.yaw * chrono::CH_RAD_TO_DEG << ','
+        << output.inputSteer << ','
+        << output.outputSteer << ','
+        << output.rearTorque << ','
+        << output.SteerTorque << ','
+        << output.frontOmega * chrono::CH_RAD_TO_DEG << ','
+        << output.rearOmega * chrono::CH_RAD_TO_DEG << ','
+        << output.inputY << ','
+        << output.filteredY << ','
+        << output.actualY << ','
+        << output.frontSlipAngle << ','
+        << output.frontCamber << ','
+        << output.frontLongitudinalSlip << ','
+        << output.frontFx << ','
+        << output.frontFy << ','
+        << output.frontFz << ','
+        << output.rearSlipAngle << ','
+        << output.rearCamber << ','
+        << output.rearLongitudinalSlip << ','
+        << output.rearFx << ','
+        << output.rearFy << ','
+        << output.rearFz
+        << '\n';
 }
 
 int main(int argc, char* argv[]) {
+
+    if (argc > 1 && std::string(argv[1]) == "true") {
+        m_debug = true;
+    }
 
     auto exePath = osGetModuleFullPath();
     auto exeDir = osGetDirPath(exePath);
@@ -133,6 +176,7 @@ int main(int argc, char* argv[]) {
     m_system->SetChTime(0); 
     m_bicycleController->ResetRollControl();
     m_bicycleController->ResetSpeedControl();
+    ApplyInitialSpeed();
     telemetry.GetTelemetry(outputData, m_bicycle);
     realtime_timer.EnableRealtime(true);
 
@@ -227,26 +271,27 @@ int main(int argc, char* argv[]) {
             }
             if (!(GetAsyncKeyState('E') & 0x8000) && !(GetAsyncKeyState('R') & 0x8000) &&
                 sysTime > tempoDiBuioComandi + 0.02) {
-                if (steer > 0.0) steer = std::max(0.0, steer - 0.001);
-                else if (steer < 0.0) steer = std::min(0.0, steer + 0.001);
+                if (steer > 0.0) steer = std::max(0.0, steer - 0.000);
+                else if (steer < 0.0) steer = std::min(0.0, steer + 0.000);
             }
-            if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
-                com = std::min(1.0, com + 0.001);
+            if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.2) {
+                com = std::min(1.0, com + 0.0001);
             }
-            if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.02) {
-                com = std::max(-1.0, com - 0.001);
+            if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.2) {
+                com = std::max(-1.0, com - 0.0001);
             }
             if (!(GetAsyncKeyState(VK_LEFT) & 0x8000) && !(GetAsyncKeyState(VK_RIGHT) & 0x8000) &&
                 sysTime > tempoDiBuioComandi + 0.02) {
-                if (com > 0.0) com = std::max(0.0, com - 0.001);
-                else if (com < 0.0) com = std::min(0.0, com + 0.001);
+                if (com > 0.0) com = std::max(0.0, com - 0.000);
+                else if (com < 0.0) com = std::min(0.0, com + 0.000);
             }
 
 
             m_bicycle->UpdateSteering(steer);
             m_bicycle->UpdateCom(com);
-            m_bicycleController->SetTargetSpeed(5.0);
+            m_bicycleController->SetTargetSpeed(8.0);
 			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
+            //std::cout << "Steer angle :" << m_bicycle->GetSteerAngle() << std::endl;
         } else {
             steer = inputData.channel[0];
 			torque = inputData.channel[1];
@@ -263,17 +308,30 @@ int main(int argc, char* argv[]) {
 
 
 		const auto rider = m_bicycle->GetRider();
-        const double inputY = rider->GetMeasuredComY();
         const double filteredY = rider->GetFilteredComY();
-        const double actualY = m_bicycle->GetFrame()->GetFrameBody()->GetFrameRefToAbs().
-            TransformPointParentToLocal(rider->GetPos()).y();
+        const double actualY = m_bicycle->GetFrame()->GetFrameBody()->GetFrameRefToAbs().TransformPointParentToLocal(rider->GetPos()).y();
 
         telemetry.GetTelemetry(outputData, m_bicycle);
         outputData.trackPos = positionOnTrack;
-        outputData.steerPos = steer;
-        outputData.inputY = inputY;
+		outputData.speed = m_bicycle->GetSpeed();
+        outputData.inputSteer = steer;
+		outputData.outputSteer = std::atan2(std::sin(m_bicycle->GetSteerAngle()),std::cos(m_bicycle->GetSteerAngle())) * chrono::CH_RAD_TO_DEG;
+		outputData.SteerTorque = m_bicycle->GetFrame()->GetSteerTorque();
+        outputData.inputY = rider->GetMeasuredComY();
         outputData.filteredY = filteredY;
         outputData.actualY = actualY;
+		outputData.frontSlipAngle = m_bicycle->GetFrontWheel()->GetSlipAngle() * chrono::CH_RAD_TO_DEG;
+		outputData.frontCamber = m_bicycle->GetFrontWheel()->GetCamberAngle() * chrono::CH_RAD_TO_DEG;
+		outputData.frontLongitudinalSlip = m_bicycle->GetFrontWheel()->GetLongitudinalSlip();
+		outputData.frontFx = m_bicycle->GetFrontWheel()->GetTireForceContact().x();
+		outputData.frontFy = m_bicycle->GetFrontWheel()->GetTireForceContact().y();
+		outputData.frontFz = m_bicycle->GetFrontWheel()->GetTireForceContact().z();
+		outputData.rearSlipAngle = m_bicycle->GetRearWheel()->GetSlipAngle() * chrono::CH_RAD_TO_DEG;
+		outputData.rearCamber = m_bicycle->GetRearWheel()->GetCamberAngle() * chrono::CH_RAD_TO_DEG;
+		outputData.rearLongitudinalSlip = m_bicycle->GetRearWheel()->GetLongitudinalSlip();
+		outputData.rearFx = m_bicycle->GetRearWheel()->GetTireForceContact().x();
+		outputData.rearFy = m_bicycle->GetRearWheel()->GetTireForceContact().y();
+		outputData.rearFz = m_bicycle->GetRearWheel()->GetTireForceContact().z();
         shm.write(packetID, outputData);
         packetID++;
         sysTime += step_size;

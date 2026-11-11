@@ -12,6 +12,7 @@ SimStatus simStatus = SimStatus::OFF;
 bool resetExecuted = false;
 bool resetRequired = false;
 bool m_debug = true;
+double initSpeed = 8.0;  // m/s
 
 std::shared_ptr<Bicycle::Bicycle> m_bicycle;
 std::shared_ptr<Bicycle::BicycleController> m_bicycleController;
@@ -66,10 +67,45 @@ void ResetSimulation() {
     m_bicycleController->ResetRollControl();
     m_bicycleController->ResetSpeedControl();
 	m_bicycle->GetRider()->ResetReference();
+    ApplyInitialSpeed();
     currentPosition = m_bicycle->GetPos();
     forwardAxis = m_bicycle->GetRot().GetAxisX();
     tpCount = 0;
     positionOnTrack = 0;
     transponderEmergencyStop = false;
     log_printf(L"Reset completed.");
+}
+void ApplyInitialSpeed() {
+    const auto frame = m_bicycle->GetFrame();
+    const auto rider = m_bicycle->GetRider()->GetRider();
+    const auto front = m_bicycle->GetFrontWheel();
+    const auto rear = m_bicycle->GetRearWheel();
+
+    // Velocità globale lungo la direzione longitudinale del telaio.
+    const auto velocity =
+        initSpeed * m_bicycle->GetRot().GetAxisX();
+
+    frame->GetFrameBody()->SetLinVel(velocity);
+    frame->GetSteeringBody()->SetLinVel(velocity);
+    rider->SetLinVel(velocity);
+    front->GetWheelBody()->SetLinVel(velocity);
+    rear->GetWheelBody()->SetLinVel(velocity);
+
+    // Nessuna rotazione iniziale di telaio, forcella e ciclista.
+    frame->GetFrameBody()->SetAngVelLocal(chrono::VNULL);
+    frame->GetSteeringBody()->SetAngVelLocal(chrono::VNULL);
+    rider->SetAngVelLocal(chrono::VNULL);
+
+    // Rotolamento iniziale delle ruote attorno al loro asse locale +Y.
+    const double frontOmega =
+        initSpeed / front->GetTire()->GetRadius();
+
+    const double rearOmega =
+        initSpeed / rear->GetTire()->GetRadius();
+
+    front->GetWheelBody()->SetAngVelLocal(
+        chrono::ChVector3d(0.0, frontOmega, 0.0));
+
+    rear->GetWheelBody()->SetAngVelLocal(
+        chrono::ChVector3d(0.0, rearOmega, 0.0));
 }

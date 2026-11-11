@@ -1,7 +1,7 @@
 {
   "mass_kg": 79.153,
   "position_filter_order": 2,
-  "position_filter_cutoff_hz": 2.0,
+  "position_filter_cutoff_hz": 10.0,
   "inertia_diagonal_kgm2": [7.819, 8.273, 2.355],
   "inertia_off_diagonal_kgm2": [0.0, 0.0354, 0.0],
   "ref_in_frame_m": [-0.264, 0.0, 0.522],

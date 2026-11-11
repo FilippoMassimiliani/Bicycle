@@ -66,6 +66,7 @@ void ResetSimulation() {
     m_system->SetChTime(0);
     m_bicycleController->ResetRollControl();
     m_bicycleController->ResetSpeedControl();
+	m_bicycleController->ResetRiderControl();
 	m_bicycle->GetRider()->ResetReference();
     ApplyInitialSpeed();
     currentPosition = m_bicycle->GetPos();

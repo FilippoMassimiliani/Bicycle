@@ -288,7 +288,6 @@ int main(int argc, char* argv[]) {
 
 
             m_bicycle->UpdateSteering(steer);
-            m_bicycle->UpdateCom(com);
             m_bicycleController->SetTargetSpeed(8.0);
 			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
             //std::cout << "Steer angle :" << m_bicycle->GetSteerAngle() << std::endl;
@@ -298,10 +297,10 @@ int main(int argc, char* argv[]) {
             com = inputData.channel[2];
             m_bicycle->UpdateSteering(steer);
             m_bicycle->SetWheelTorque(torque);
-			m_bicycle->UpdateCom(com);
         }
         if (simStatus == SimStatus::RUNNING) {
             m_bicycleController->UpdateSpeedControl(m_system->GetChTime(), step_size);
+            m_bicycleController->UpdateRiderControl(m_system->GetChTime(), com);
 
             SimLoop(m_bicycle, step_size);
         }

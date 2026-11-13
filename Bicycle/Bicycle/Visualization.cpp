@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cmath>
 #include <stdexcept>
+#include "chrono_vehicle/utils/ChUtilsJSON.h"
 #include "chrono/core/ChGlobal.h"
 #include "chrono/assets/ChVisualShapeBox.h"
 #include "chrono/assets/ChVisualShapeCylinder.h"
@@ -76,49 +77,76 @@ void AddWheelVisuals(const BicycleWheel& wheel) {
 }
 
 void AddBicycleVisuals(const BicycleFrame& frame, const BicycleWheel& front, const BicycleWheel& rear) {
+	const auto filename = GetChronoDataFile("Bicycle/Bicycle_Frame.json");
+    rapidjson::Document document;
+	chrono::vehicle::ReadFileJSON(filename, document);
+	const auto& visual = document["visualization"];
+	const auto& frameVisual = visual["frame"];
+	const auto& forkVisual = visual["fork"];
+
+    const auto crank = chrono::vehicle::ReadVectorJSON(frameVisual["bottom_bracket_in_frame_m"]);
+    const auto seatTubeTop = chrono::vehicle::ReadVectorJSON(frameVisual["seat_tube_top_in_frame_m"]);
+    const auto saddleCenter = chrono::vehicle::ReadVectorJSON(frameVisual["saddle_center_in_frame_m"]);
+    const auto saddleDimensions = chrono::vehicle::ReadVectorJSON(frameVisual["saddle_dimensions_m"]);
+
+    const double rearStayRadius =frameVisual["rear_stay_radius_m"].GetDouble();
+    const double mainTubeRadius = frameVisual["main_tube_radius_m"].GetDouble();
+    const double headTubeRadius =frameVisual["head_tube_radius_m"].GetDouble();
+    const double seatpostRadius =frameVisual["seatpost_radius_m"].GetDouble();
+    const double headTopZ = forkVisual["head_top_z_m"].GetDouble();
+    const double bladeOffsetY = forkVisual["blade_offset_y_m"].GetDouble();
+    const double bladeTopZ = forkVisual["blade_top_z_m"].GetDouble();
+    const double bladeRadius = forkVisual["blade_radius_m"].GetDouble();
+    const double steererTopZ = forkVisual["steerer_top_z_m"].GetDouble();
+    const double steererRadius = forkVisual["steerer_radius_m"].GetDouble();
+    const double stemLength = forkVisual["stem_length_m"].GetDouble();
+    const double stemRadius = forkVisual["stem_radius_m"].GetDouble();
+    const double handlebarWidth = forkVisual["handlebar_width_m"].GetDouble();
+    const double handlebarRadius = forkVisual["handlebar_radius_m"].GetDouble();
+
     const auto body = frame.GetFrameBody();
-    // Sostituzione della scatola visiva: masse, inerzie e collisioni sono invariate.
-    if (body->GetVisualModel()) body->GetVisualModel()->Clear();
-    const ChColor blue(0.08f, 0.38f, 0.78f);
-    const ChColor dark(0.12f, 0.14f, 0.18f);
-    const ChVector3d rearAxle(-0.495, 0.000, -0.144);
-    const ChVector3d crank(-0.10, 0, -0.194);
-    const ChVector3d saddle(-0.229, 0, 0.289);
-
-    // Centro della scatola che rappresenta la sella.
-    const ChVector3d saddleCenter(-0.264, 0, 0.4995);
-    const auto fork = frame.GetSteeringBody();
-
+	const auto fork = frame.GetSteeringBody();
+    const auto rearAxle = frame.GetRearWheelLocation();
+    const auto frontAxleInFork = frame.GetFrontWheelLocation();
+    const auto pivotInFork = frame.GetSteeringPivotInFork();
     const auto forkPointInFrame = [&](const ChVector3d& point) {
         return body->GetFrameRefToAbs().TransformPointParentToLocal(
             fork->GetFrameRefToAbs().TransformPointLocalToParent(point));
         };
+    const auto pivot = forkPointInFrame(pivotInFork);
+    const auto head = forkPointInFrame(ChVector3d(0, 0, headTopZ));
 
-    const auto pivot = forkPointInFrame(ChVector3d(0, 0, 0.30));
-    const auto head = forkPointInFrame(ChVector3d(0, 0, 0.43));
-    AddTube(body, rearAxle, crank, 0.018, blue);
-    AddTube(body, rearAxle, saddle, 0.018, blue);
-    AddTube(body, crank, saddle, 0.025, blue);
-    AddTube(body, saddle, head, 0.025, blue);
-    AddTube(body, crank, head, 0.025, blue);
-    AddTube(body, head, pivot, 0.03, blue);
-    auto seat = std::make_shared<ChVisualShapeBox>(0.24, 0.15, 0.045);
+    // Sostituzione della scatola visiva: masse, inerzie e collisioni sono invariate.
+    if (body->GetVisualModel()) body->GetVisualModel()->Clear();
+    const ChColor blue(0.08f, 0.38f, 0.78f);
+    const ChColor dark(0.12f, 0.14f, 0.18f);
+
+    AddTube(body, rearAxle, crank, rearStayRadius, blue);
+    AddTube(body, rearAxle, seatTubeTop, rearStayRadius, blue);
+    AddTube(body, crank, seatTubeTop, mainTubeRadius, blue);
+    AddTube(body, seatTubeTop, head, mainTubeRadius, blue);
+    AddTube(body, crank, head, mainTubeRadius, blue);
+    AddTube(body, head, pivot, headTubeRadius, blue);
+
+    auto seat = std::make_shared<ChVisualShapeBox>(saddleDimensions.x(),saddleDimensions.y(),saddleDimensions.z());
+
     seat->SetColor(dark);
     body->AddVisualShape(seat, ChFramed(saddleCenter));
+    AddTube(body, seatTubeTop, saddleCenter, seatpostRadius, dark);
 
-    // Reggisella: prosegue dal nodo del telaio fino dentro la sella.
-    AddTube(body, saddle, saddleCenter, 0.012, dark);
-
-    for (double y : {-0.045, 0.045})
-        AddTube(fork, ChVector3d(0, y, 0), ChVector3d(0, y, 0.35), 0.014, dark);
-    // Prolungamento del cannotto.
-    AddTube(fork, ChVector3d(0, 0, 0.30), ChVector3d(0, 0, 0.56), 0.018, dark);
-    // Attacco manubrio.
-    AddTube(fork,ChVector3d(0, 0, 0.56),ChVector3d(0.08, 0, 0.56),0.015, dark);
-
-    // Barra manubrio larga 420 mm.
-    AddTube(fork,ChVector3d(0.08, -0.21, 0.56),ChVector3d(0.08, 0.21, 0.56),0.015, dark);
-
+    // Geometria solidale al REF della forcella.
+    for (double y : {-bladeOffsetY, bladeOffsetY}) {
+        const auto bladeBottom =frontAxleInFork + ChVector3d(0, y, 0);
+        const ChVector3d bladeTop(0, y, bladeTopZ);
+        AddTube(fork, bladeBottom, bladeTop, bladeRadius, dark);
+    }
+    const ChVector3d steererTop(0, 0, steererTopZ);
+    AddTube(fork, pivotInFork, steererTop, steererRadius, dark);
+    // Attacco manubrio lungo X della forcella.
+    const ChVector3d handlebarCenter(stemLength, 0, steererTopZ);
+    AddTube(fork, steererTop, handlebarCenter, stemRadius, dark);
+    const ChVector3d halfHandlebar(0, handlebarWidth / 2.0, 0);
+    AddTube(fork,handlebarCenter - halfHandlebar,handlebarCenter + halfHandlebar,handlebarRadius,dark);
     AddWheelVisuals(front);
     AddWheelVisuals(rear);
 }
@@ -135,15 +163,8 @@ void CreateVisualization() {
     vis->SetWindowTitle("Bicycle - modello minimo");
     vis->SetCameraVertical(CameraVerticalDir::Z);
     vis->Initialize();
-    vis->AddGrid(
-        1.0, 1.0,      // distanza tra le linee: 1 metro
-        200, 200,      // numero di intervalli
-        chrono::ChCoordsys<>(
-            chrono::ChVector3d(0, 0, 0.01),
-            chrono::QUNIT
-        ),
-        chrono::ChColor(0.25f, 0.25f, 0.25f)
-    );
+    // numero di intervalli 200 distanza tra le linee: 1 metro
+    vis->AddGrid(1.0, 1.0, 500, 500,chrono::ChCoordsys<>(chrono::ChVector3d(0, 0, 0.01),chrono::QUNIT),chrono::ChColor(0.25f, 0.25f, 0.25f));
     if (!vis->GetDevice()) throw std::runtime_error("Impossibile inizializzare Irrlicht");
     vis->AddTypicalLights();
     vis->AddCamera(bicycle.GetPos() + ChVector3d(-2.8, 0.0, 1.8), bicycle.GetPos());

@@ -2,6 +2,7 @@
 #define BICYCLE_FRAME_H
 
 #include <memory>
+#include <string>
 #include "chrono/physics/ChBody.h"
 #include "chrono/physics/ChSystem.h"
 #include "chrono/physics/ChLinkMotorRotationTorque.h"
@@ -27,9 +28,9 @@ class BicycleFrame {
 
     std::shared_ptr<chrono::ChBody> GetFrameBody() const { return m_frameBody; }
     std::shared_ptr<chrono::ChBody> GetSteeringBody() const { return m_steeringBody; }
-    chrono::ChVector3d GetRearWheelLocation() const { return { -0.495, 0.000, -0.144 }; }
-    // La forcella ha il proprio centro nel mozzo anteriore.
-    chrono::ChVector3d GetFrontWheelLocation() const { return {0, 0, 0}; }
+	chrono::ChVector3d GetRearWheelLocation() const { return m_rearWheelLocation; } // In coordinate telaio.
+	chrono::ChVector3d GetFrontWheelLocation() const { return m_frontWheelLocation; } // In coordinate fork.
+    chrono::ChVector3d GetSteeringPivotInFork() const {return m_steeringPivotInFork;}
     chrono::ChVector3d GetPos() const;
     chrono::ChQuaterniond GetRot() const;
     double GetRoll() const;
@@ -37,13 +38,24 @@ class BicycleFrame {
     double GetYaw() const;
 
   private:
+    void LoadFrameConfig(const std::string& filename);
     std::shared_ptr<chrono::ChBodyAuxRef> m_frameBody;
     std::shared_ptr<chrono::ChBodyAuxRef> m_steeringBody;
     std::shared_ptr<chrono::ChLinkMotorRotationTorque> m_steeringMotor;
-    double m_maxSteerAngle = 45.0 * chrono::CH_DEG_TO_RAD;
-
-    // Inclinazione del cannotto rispetto alla verticale.
-    double m_casterAngle = 15.8 * chrono::CH_DEG_TO_RAD;
+    double m_frameMass = 0.0;
+    double m_maxSteerAngle = 0.0;
+    chrono::ChVector3d m_frameInertia{ 0, 0, 0 };
+    chrono::ChVector3d m_frameInertiaOff{ 0, 0, 0 };
+    chrono::ChVector3d m_frameComInRef{ 0, 0, 0 };
+    chrono::ChVector3d m_rearWheelLocation{ 0, 0, 0 };
+    double m_forkMass = 0.0;
+    chrono::ChVector3d m_forkInertia{ 0, 0, 0 };
+    chrono::ChVector3d m_forkInertiaOff{ 0, 0, 0 };
+    chrono::ChVector3d m_forkComInRef{ 0, 0, 0 };
+    chrono::ChVector3d m_forkRefInFrame{ 0, 0, 0 };
+    double m_casterAngle = 0.0;
+    chrono::ChVector3d m_frontWheelLocation{ 0, 0, 0 };
+    chrono::ChVector3d m_steeringPivotInFork{ 0, 0, 0 };
 };
 }  // namespace Bicycle
 #endif

@@ -82,8 +82,7 @@ void ApplyInitialSpeed() {
     const auto rear = m_bicycle->GetRearWheel();
 
     // Velocità globale lungo la direzione longitudinale del telaio.
-    const auto velocity =
-        initSpeed * m_bicycle->GetRot().GetAxisX();
+    const auto velocity = initSpeed * m_bicycle->GetRot().GetAxisX();
 
     frame->GetFrameBody()->SetLinVel(velocity);
     frame->GetSteeringBody()->SetLinVel(velocity);
@@ -97,15 +96,9 @@ void ApplyInitialSpeed() {
     rider->SetAngVelLocal(chrono::VNULL);
 
     // Rotolamento iniziale delle ruote attorno al loro asse locale +Y.
-    const double frontOmega =
-        initSpeed / front->GetTire()->GetRadius();
-
-    const double rearOmega =
-        initSpeed / rear->GetTire()->GetRadius();
-
-    front->GetWheelBody()->SetAngVelLocal(
-        chrono::ChVector3d(0.0, frontOmega, 0.0));
-
-    rear->GetWheelBody()->SetAngVelLocal(
-        chrono::ChVector3d(0.0, rearOmega, 0.0));
+    const double frontOmega = initSpeed / front->GetTire()->GetRadius();
+    const double rearOmega = initSpeed / rear->GetTire()->GetRadius();
+    front->GetWheelBody()->SetAngVelLocal( chrono::ChVector3d(0.0, frontOmega, 0.0));
+    rear->GetWheelBody()->SetAngVelLocal( chrono::ChVector3d(0.0, rearOmega, 0.0));
+    m_system->Update(false);
 }

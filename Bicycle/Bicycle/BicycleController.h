@@ -18,12 +18,15 @@ class BicycleController {
 	void ResetRollControl();
 
   private:
-	  std::shared_ptr<Bicycle> m_bicycle;
-	chrono::vehicle::ChSpeedController m_speedController;
+	  class SpeedControllerAntiWindup : public chrono::vehicle::ChSpeedController {
+		public: double AdvanceAWU(const chrono::ChFrameMoving<>& frame, double target_speed, double time, double step, double minTorque, double maxTorque);
+	  };
+	std::shared_ptr<Bicycle> m_bicycle;
+	SpeedControllerAntiWindup m_speedController;
 	chrono::utils::ChControllerPID m_rollPID;
 	double m_targetSpeed = 0.0;  // m/s
 	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
-	double m_maxBrakeTorque = 100.0;  // Nm, limite provvisorio da tarare
+	double m_maxBrakeTorque = 0.0;  // Nm, limite provvisorio da tarare
 	double m_maxRollTorque = 0.0; // Nm, limite provvisorio da tarare
 };
 }  // namespace Bicycle

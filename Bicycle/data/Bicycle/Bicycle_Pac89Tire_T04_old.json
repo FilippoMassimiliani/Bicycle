@@ -1,0 +1,65 @@
+{
+    "Name": "Bicycle Pac89 functional test - uncalibrated",
+    "Type": "Tire",
+    "Template": "Pac89Tire",
+    "Mass": 0.45,
+    "Inertia": [0.025, 0.05, 0.025],
+    "Coefficient of Friction": 0.8, // these parameters have been measured on a road with this friction
+    "Design Parameters": {
+        "Unloaded Radius": 0.333,
+        "Width": 0.04,
+        "Vertical Stiffness": 60000,  // defines linear stiffness, when no curve table is present
+        "Vertical Damping": 300,
+        "Lateral Stiffness": 261065.0,
+        "Rolling Resistance": 0.003
+    },
+     "Lateral Coefficients": {
+     "a0" : 0.031018522136489,        // shape factor
+     "a1" : -1.335644014553435e+04,       // peak factor calculation
+     "a2" : 2.303243071358483e+04,        // peak factor calculation
+     "a3" : 1.442559183477948e+02,        // BCD (slope at zero slip) calculation
+     "a4" : 0.838853399569371,          // BCD (slope at zero slip) calculation
+     "a5" : 4.700000000000000e-04,                                  // BCD (slope at zero slip) calculation
+     "a6" : 10.403232614106729, // curvature calculation
+     "a7" : -5.324015805051050,       // curvature calculation
+     "a8" : 0.040000000000000,                                  // horizontal shift calculation
+     "a9" : 0.025415621744154,                                  // horizontal shift calculation
+     "a10" : -0.077453013576698,                                // horizontal shift calculation
+     "a11" : 23,                                // vertical shift calculation
+     "a12" : 14.659366039352960,                                // vertical shift calculation
+     "a13" : -1.003094665573541                                 // vertical shift calculation
+    },
+     "Longitudinal Coefficients": {
+      "b0" : 1.50018802672136,      // shape factor
+      "b1" : -15.7761466722458,     // peak factor calculation
+      "b2" : 1022.11238546683,      // peak factor calculation
+      "b3" : -2.55317715303733,     // BCD (slope at zero slip) calculation
+      "b4" : 208.777316195246,      // BCD (slope at zero slip) calculation
+      "b5" : 0.0073134908964823,   // BCD (slope at zero slip) calculation
+      "b6" : -0.00376410345674027,  // curvature calculation
+      "b7" : 0.156330736057758,       // curvature calculation
+      "b8" : -1.15310023217878,        // curvature calculation
+      "b9" : 0.0,                                   // horizontal shift calculation
+      "b10" : 0.0                                   // horizontal shift calculation
+   },
+     "Aligning Coefficients": {
+      "c0" : 1.743121075260309,                                  // shape factor
+      "c1" : 2.824987595921939,                          // peak factor calculation
+      "c2" : 8.913088130574952,                            // peak factor calculation
+      "c3" : 4.300646082265540,                         // BCD (slope at zero slip) calculation
+      "c4" : -4.692782947244220,                         // BCD (slope at zero slip) calculation
+      "c5" : -2.032334193183085,                                    // BCD (slope at zero slip) calculation
+      "c6" : 0.002769900000000,                        // BCD (slope at zero slip) calculation
+      "c7" : -69.815139388400723,                       // curvature calculation
+      "c8" : 70.732378234037512,                                  // curvature calculation
+      "c9" : -19.369834788451023,                             // curvature calculation
+      "c10" : 0.025501000000000,                                  // curvature calculation
+      "c11" : -0.023570000000000,                                  // horizontal shift calculation
+      "c12" : -0.363463327217609,                                  // horizontal shift calculation
+      "c13" : 0.134043956012395,                                  // horizontal shift calculation
+      "c14" : 0.021132900000000,                                  // vertical shift calculation
+      "c15" : 0.894690000000000,                                  // vertical shift calculation
+      "c16" : -0.921334527932830,                                  // vertical shift calculation
+      "c17" : 0.363452773239196                                   // vertical shift calculation
+      }
+}

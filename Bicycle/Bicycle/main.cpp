@@ -33,6 +33,7 @@ void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
     m_terrain->Advance(step_size);
 
     // Perform the integration step.
+	m_system->ForceUpdate();
     m_system->DoStepDynamics(step_size);
 
     const auto position = bicycle->GetPos();

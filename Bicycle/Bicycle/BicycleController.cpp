@@ -43,8 +43,7 @@ void BicycleController::UpdateRollControl(double time) {
 }
 
 void BicycleController::ResetSpeedControl() {
-    m_speedController.Reset(
-        m_bicycle->GetFrame()->GetFrameBody()->GetFrameRefToAbs());
+    m_speedController.Reset(m_bicycle->GetFrame()->GetFrameBody()->GetFrameRefToAbs());
 
     m_targetSpeed = 0.0;
     m_bicycle->SetWheelTorque(0.0);

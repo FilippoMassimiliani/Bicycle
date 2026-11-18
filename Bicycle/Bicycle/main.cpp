@@ -33,7 +33,7 @@ void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
     m_terrain->Advance(step_size);
 
     // Perform the integration step.
-	m_system->ForceUpdate();
+    //m_system->ForceUpdate();
     m_system->DoStepDynamics(step_size);
 
     const auto position = bicycle->GetPos();
@@ -290,7 +290,7 @@ int main(int argc, char* argv[]) {
 
             m_bicycle->UpdateSteering(steer);
             m_bicycle->UpdateCom(com);
-            m_bicycleController->SetTargetSpeed(8.0);
+            m_bicycleController->SetTargetSpeed(15.0);
 			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
             //std::cout << "Steer angle :" << m_bicycle->GetSteerAngle() << std::endl;
         } else {

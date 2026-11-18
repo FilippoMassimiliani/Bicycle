@@ -65,12 +65,13 @@ void BicycleWheel::SetWheelTorque(double torque) {
 }
 void BicycleWheel::Synchronize(double time, const ChTerrain& terrain) {
     m_tire->Synchronize(time, terrain);
+
+    m_wheelBody->EmptyAccumulators();
 }
 void BicycleWheel::Advance(double step) {
     m_tire->Advance(step);
     // Gli accumulatori di questo corpo sono riservati al pneumatico.
     // La coppia motrice e' applicata dal motore e non viene cancellata qui.
-    m_wheelBody->EmptyAccumulators();
     m_wheel->Synchronize(m_tire->ReportTireForce(nullptr));
 }
 ChVector3d BicycleWheel::GetPos() const {

@@ -4,7 +4,10 @@
 #include "Common/Terrain.h"
 #include "Common/utils/Diag.h"
 #include "chrono/collision/ChCollisionModel.h"
-#include "chrono/solver/ChIterativeSolver.h"
+#include <memory>
+
+#include "chrono/timestepper/ChTimestepper.h"
+#include "chrono/solver/ChDirectSolverLS.h"
 
 using namespace chrono;
 
@@ -12,12 +15,12 @@ SimStatus simStatus = SimStatus::OFF;
 bool resetExecuted = false;
 bool resetRequired = false;
 bool m_debug = true;
-double initSpeed = 8.0;  // m/s
+double initSpeed = 3.0;  // m/s
 
 std::shared_ptr<Bicycle::Bicycle> m_bicycle;
 std::shared_ptr<Bicycle::BicycleController> m_bicycleController;
 
-ChVector3d initPosition = ChVector3d(0.0, 0.0, 0.477);
+ChVector3d initPosition = ChVector3d(0.0, 0.0, 0.470);
 ChQuaterniond initRot = ChQuaterniond(QUNIT);
 
 std::shared_ptr<ChSystemSMC> m_system = std::make_shared<ChSystemSMC>();
@@ -29,13 +32,13 @@ void CreateSystem() {
 	m_system->SetCollisionSystemType(ChCollisionSystem::Type::BULLET);
 	// Set gravitational acceleration to 9.81 m/s^2 on z-axis (vertical)
 	m_system->SetGravitationalAcceleration(ChVector3d(0.0, 0.0, -9.81));
-
-	/* // se non utilizzo più ChBodyBodyBushingSpherical, posso usare questo solver più veloce
-    */
 	m_system->SetSolverType(chrono::ChSolver::Type::BARZILAIBORWEIN);
 	m_system->GetSolver()->AsIterative()->SetMaxIterations(150);
 
-    //m_system->SetSolverType(chrono::ChSolver::Type::SPARSE_QR);
+    auto integrator =std::make_shared<chrono::ChTimestepperEulerImplicit>(m_system.get());
+    integrator->SetMaxIters(1);
+    integrator->SetAbsTolerances(1e-12);
+    m_system->SetTimestepper(integrator);
 
 	ChCollisionModel::SetDefaultSuggestedEnvelope(0);
 	ChCollisionModel::SetDefaultSuggestedMargin(0);

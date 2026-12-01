@@ -290,7 +290,7 @@ int main(int argc, char* argv[]) {
 
             m_bicycle->UpdateSteering(steer);
             m_bicycle->UpdateCom(com);
-            m_bicycleController->SetTargetSpeed(15.0);
+            m_bicycleController->SetTargetSpeed(0.0);
 			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
             //std::cout << "Steer angle :" << m_bicycle->GetSteerAngle() << std::endl;
         } else {

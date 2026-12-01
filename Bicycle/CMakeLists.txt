@@ -140,7 +140,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
 #--------------------------------------------------------------
 add_subdirectory(Common)
 add_subdirectory(Bicycle)
-
+add_subdirectory(RiderTest)
 
 #--------------------------------------------------------------
 # Set properties for your executable target

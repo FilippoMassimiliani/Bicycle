@@ -4,6 +4,7 @@
 #include "BicycleFrame.h"
 #include "BicycleWheel.h"
 #include "BicycleRider.h"
+#include <vector>
 #include "chrono/physics/ChBody.h"
 
 namespace Bicycle {
@@ -14,13 +15,16 @@ class Bicycle {
                     const chrono::ChVector3d& startPos,
                     const chrono::ChQuaterniond& startRot,
                     double step_size);
+	void InitializeJoints(const std::vector<chrono::ChFramed>& initialPoses);
     void Synchronize(double time, const chrono::vehicle::ChTerrain& terrain);
     void Advance(double step_size);
     void UpdateSteering(double steer);
-    void UpdateCom(double comY);
+	void UpdateRiderPose(const std::vector<chrono::ChFramed>& poses);
+	void UpdateFramePose(const chrono::ChFramed& pose);
     void SetWheelTorque(double torque);
 	void SetRollTorque(double torque);
     void SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot);
+    void ResetReference();
 
     chrono::ChVector3d GetPos() const { return m_frame->GetPos(); }
     chrono::ChQuaterniond GetRot() const { return m_frame->GetRot(); }

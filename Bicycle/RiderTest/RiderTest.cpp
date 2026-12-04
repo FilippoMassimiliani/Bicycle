@@ -11,7 +11,7 @@ void RiderTest::Initialize(std::shared_ptr<chrono::ChSystem> system,
                            const chrono::ChQuaterniond& startRot,
                            double step_size) {
 
-	const auto riderFile = GetChronoDataFile("Bicycle/S02_Cycling1_SkeletonData5_chrono_setup.json");
+	const auto riderFile = GetChronoDataFile("Bicycle/1_SkeletonData2_chrono_setup.json");
     m_support = std::make_shared<RiderTestSupport>();
     m_support->Initialize(system, startPos, startRot);
 

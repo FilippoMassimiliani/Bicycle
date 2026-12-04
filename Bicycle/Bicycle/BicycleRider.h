@@ -3,24 +3,27 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "chrono/physics/ChBody.h"
 #include "chrono/physics/ChBodyAuxRef.h"
 #include "chrono/physics/ChSystem.h"
-#include "chrono/physics/ChLinkMotorLinearPosition.h"
-#include "chrono/functions/ChFunctionSetpoint.h"
-#include "chrono/utils/ChFilters.h"
+#include "chrono/functions/ChFunctionPositionSetpoint.h"
+#include "chrono/functions/ChFunctionRotationSetpoint.h"
+#include "chrono/utils/ChCompositeInertia.h"
+
 
 namespace Bicycle {
     // Corpo del rider
     class BicycleRider {
     public:
-        void Initialize(std::shared_ptr<chrono::ChSystem> system, std::shared_ptr<chrono::ChBody> support, double step);
+        void Initialize(std::shared_ptr<chrono::ChSystem> system, std::shared_ptr<chrono::ChBody> support, const std::string& riderFile);
+		void InitializeJoints(const std::vector<chrono::ChFramed>& initialPoses);
+        void UpdatePose(const std::vector<chrono::ChFramed>& poses);
         // measuredComY: coordinata Y del COM rispetto al REF del telaio,
         void Synchronize(double time);
 		void Advance();
         void SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot);
-        void UpdateCom(double comY);
         void ResetReference();
 
 		//funzioni per il controllo della posizione del rider e del reset
@@ -30,34 +33,24 @@ namespace Bicycle {
         double GetRoll() const;
         double GetPitch() const;
         double GetYaw() const;
-        double GetLateralSpeed() const { return m_riderMotor->GetMotorPosDt(); }
-        double GetLateralAcc() const { return m_riderMotor->GetMotorPosDt2(); }
-        double GetMeasuredComY() const { return m_measuredComY; }
-        double GetFilteredComY() const { return m_riderMotorFunction->GetSetpoint(); }
-        // Accesso ai componenti per la costruzione della sola geometria visuale.
-        std::shared_ptr<chrono::ChBodyAuxRef> GetRider() const { return m_rider; }
+
+        std::shared_ptr<chrono::ChBodyAuxRef> GetBody(std::size_t index) const {return m_bodies.at(index);}
+        const std::vector<std::shared_ptr<chrono::ChBodyAuxRef>>&GetBodies() const {return m_bodies;}
+        chrono::utils::CompositeInertia GetMassProperties() const;
 
     private:
         void LoadRiderConfig(const std::string& filename);
-
-        double m_mass = 0.0;
-        chrono::ChVector3d m_inertia{ 0, 0, 0 };
-        chrono::ChVector3d m_inertiaOff{ 0, 0, 0 };
-        chrono::ChVector3d m_refInFrame{ 0, 0, 0 };
-        chrono::ChVector3d m_comInRider{ 0, 0, 0 };
-
-        std::shared_ptr<chrono::ChBodyAuxRef> m_rider;
-		std::shared_ptr<chrono::ChLinkMotorLinearPosition> m_riderMotor;
-		std::shared_ptr<chrono::ChFunctionSetpoint> m_riderMotorFunction;
-		chrono::utils::ChButterworthLowpass m_positionFilter;
-
-        unsigned int m_filterOrder = 2;
-        double m_filterCutoffHz = 0.0;
-
-        // Tempo e stato del comando.
+        std::shared_ptr<chrono::ChSystem> m_system;
+        std::shared_ptr<chrono::ChBody> m_support;
+        std::vector<std::shared_ptr<chrono::ChBodyAuxRef>> m_bodies;
+        std::shared_ptr<chrono::ChBodyAuxRef> m_pelvis;
+        std::vector<chrono::ChFramed> m_initialPoses;
+        std::vector<chrono::ChFramed> m_poses;
+        std::vector<int> m_parentIndices;
+        std::vector<chrono::ChFramed> m_jointInParentRef;
+        std::vector<std::shared_ptr<chrono::ChFunctionPositionSetpoint>> m_positionFunctions;
+        std::vector<std::shared_ptr<chrono::ChFunctionRotationSetpoint>> m_rotationFunctions;
         double m_time = 0.0;
-        double m_measuredComY = 0.0;
-        double m_filteredComY = 0.0;
     };
 }  // namespace Bicycle
 #endif

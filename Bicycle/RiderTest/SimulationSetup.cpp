@@ -93,8 +93,8 @@ void ResetSimulation() {
 void LoadRiderMotion() {
     rapidjson::Document document;
     rapidjson::Document supportDocument;
-    chrono::vehicle::ReadFileJSON(chrono::GetChronoDataFile("Bicycle/S02_Cycling1_SkeletonData5_chrono_support_motion.json"),supportDocument);
-    chrono::vehicle::ReadFileJSON(chrono::GetChronoDataFile("Bicycle/S02_Cycling1_SkeletonData5_chrono_motion.json"),document);
+    chrono::vehicle::ReadFileJSON(chrono::GetChronoDataFile("Bicycle/1_SkeletonData2_chrono_support_motion.json"),supportDocument);
+    chrono::vehicle::ReadFileJSON(chrono::GetChronoDataFile("Bicycle/1_SkeletonData2_chrono_motion.json"),document);
 
 	const auto& supportPositionsJson = supportDocument["position_world_m"];
 	const auto& supportRotationsJson = supportDocument["rotation_support_to_world_wxyz"];

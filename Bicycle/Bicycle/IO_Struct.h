@@ -29,9 +29,7 @@ struct ChronoOutputStruct {
     double rearOmega = 0.0;
     int32_t status = 0;
     float trackPos = 0.0f;
-    double inputY = 0.0;
-    double filteredY = 0.0;
-    double actualY = 0.0;
+    chrono::ChVector3d riderComInFrame = chrono::ChVector3d(0.0, 0.0, 0.0);
 	double frontSlipAngle = 0.0;
 	double frontCamber = 0.0;
 	double frontLongitudinalSlip = 0.0;
@@ -44,6 +42,12 @@ struct ChronoOutputStruct {
 	double rearFx = 0.0;
 	double rearFy = 0.0;
 	double rearFz = 0.0;
+    double riderIxxComFrame = 0.0;
+    double riderIyyComFrame = 0.0;
+    double riderIzzComFrame = 0.0;
+    double riderIxyComFrame = 0.0;
+    double riderIxzComFrame = 0.0;
+    double riderIyzComFrame = 0.0;
 
 };
 #endif

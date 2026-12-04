@@ -76,6 +76,41 @@ void AddWheelVisuals(const BicycleWheel& wheel) {
     AddTube(body, ChVector3d(0, -0.045, 0), ChVector3d(0, 0.045, 0), 0.025, metal);
 }
 
+void AddRiderVisuals(const BicycleRider& rider) {
+    for (const auto& body : rider.GetBodies()) {
+        const double mass = body->GetMass();
+        const auto inertia = body->GetInertiaXX();
+
+        // Cilindro equivalente con asse longitudinale Z.
+        // Le dimensioni servono soltanto alla visualizzazione.
+        const double radius =
+            std::sqrt(2.0 * inertia.z() / mass);
+
+        const double length =
+            std::sqrt(
+                12.0 * inertia.x() / mass -
+                3.0 * radius * radius);
+
+        auto shape =
+            std::make_shared<ChVisualShapeCylinder>(radius, length);
+
+        ChColor color(0.65f, 0.65f, 0.70f);
+
+        if (body->GetName().find("left_") == 0) {
+            color = ChColor(0.15f, 0.45f, 0.85f);
+        }
+        else if (body->GetName().find("right_") == 0) {
+            color = ChColor(0.90f, 0.40f, 0.15f);
+        }
+
+        shape->SetColor(color);
+
+        // Forma centrata nel REF del segmento, coincidente con il COM.
+        // Il cilindro segue posizione e orientamento del corpo.
+        body->AddVisualShape(shape);
+    }
+}
+
 void AddBicycleVisuals(const BicycleFrame& frame, const BicycleWheel& front, const BicycleWheel& rear) {
 	const auto filename = GetChronoDataFile("Bicycle/Bicycle_Frame.json");
     rapidjson::Document document;
@@ -156,6 +191,7 @@ void CreateVisualization() {
     if (vis_type != ChVisualSystem::Type::IRRLICHT) return;
     auto& bicycle = *m_bicycle;
     AddBicycleVisuals(*bicycle.GetFrame(), *bicycle.GetFrontWheel(), *bicycle.GetRearWheel());
+    AddRiderVisuals(*bicycle.GetRider());
     vis = std::make_unique<irrlicht::ChVisualSystemIrrlicht>();
     vis->AttachSystem(m_system.get());
     vis->SetDriverType(irr::video::EDT_OPENGL);

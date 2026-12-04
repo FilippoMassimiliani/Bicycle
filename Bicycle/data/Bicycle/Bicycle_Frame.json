@@ -4,7 +4,9 @@
     "inertia_diagonal_kgm2": [0.290, 0.476, 0.249],
     "inertia_off_diagonal_kgm2": [0.0, -0.050, 0.0],
     "com_in_frame_m": [-0.115, 0.0, 0.0],
-    "rear_axle_in_frame_m": [-0.495, 0.0, -0.144]
+    "rear_axle_in_frame_m": [-0.495, 0.0, -0.144],
+    "seat_ref_in_frame_m": [-0.264, 0.0, 0.522],
+    "seat_rot_in_frame_wxyz": [1.0, 0.0, 0.0, 0.0]
   },
 
   "fork": {

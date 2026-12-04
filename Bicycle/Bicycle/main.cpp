@@ -49,15 +49,21 @@ void WriteHeader(std::ofstream& file) {
         << ",inputSteer,outputSteer"
         << ",rear_torque,steer_torque"
         << ",front_omega_deg_s,rear_omega_deg_s"
-        << ",inputY,filteredY,actualY"
+        << ",rider_com_x_frame_m,rider_com_y_frame_m,rider_com_z_frame_m"
         << ",front_slip_angle_deg"
         << ",front_camber_deg"
         << ",front_longitudinal_slip"
         << ",front_Fx,front_Fy,front_Fz"
         << ",rear_slip_angle_deg"
         << ",rear_camber_deg"
-        << ",rear_longitudinal_slip"
+        << ",rear_longitudinal_slip" 
         << ",rear_Fx,rear_Fy,rear_Fz"
+        << ",rider_Ixx_com_frame_kg_m2"
+        << ",rider_Iyy_com_frame_kg_m2"
+        << ",rider_Izz_com_frame_kg_m2"
+        << ",rider_Ixy_com_frame_kg_m2"
+        << ",rider_Ixz_com_frame_kg_m2"
+        << ",rider_Iyz_com_frame_kg_m2"
         << '\n';
 }
 
@@ -76,9 +82,9 @@ void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
         << output.SteerTorque << ','
         << output.frontOmega * chrono::CH_RAD_TO_DEG << ','
         << output.rearOmega * chrono::CH_RAD_TO_DEG << ','
-        << output.inputY << ','
-        << output.filteredY << ','
-        << output.actualY << ','
+        << output.riderComInFrame.x() << ','
+        << output.riderComInFrame.y() << ','
+        << output.riderComInFrame.z() << ','
         << output.frontSlipAngle << ','
         << output.frontCamber << ','
         << output.frontLongitudinalSlip << ','
@@ -90,7 +96,13 @@ void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
         << output.rearLongitudinalSlip << ','
         << output.rearFx << ','
         << output.rearFy << ','
-        << output.rearFz
+        << output.rearFz << ','
+        << output.riderIxxComFrame << ','
+        << output.riderIyyComFrame << ','
+        << output.riderIzzComFrame << ','
+        << output.riderIxyComFrame << ','
+        << output.riderIxzComFrame << ','
+        << output.riderIyzComFrame
         << '\n';
 }
 
@@ -150,6 +162,7 @@ int main(int argc, char* argv[]) {
     CreateSystem();
     // 2 - Create a RigidTerrain from Wavefront OBJ files.
     CreateTerrain(m_system);
+    LoadBicycleMotion();
     CreateBicycle();
 	CreateController();
     Bicycle::CreateVisualization();
@@ -161,7 +174,6 @@ int main(int argc, char* argv[]) {
     double sysTime = 0.0;
     double tempoDiBuioComandi = 0.0;
     double steer = 0.0;
-    double com = 0.0;
     double torque = 0.0;
     bool realtime = true;
     auto start = std::chrono::high_resolution_clock::now();
@@ -175,6 +187,7 @@ int main(int argc, char* argv[]) {
     m_system->ResetNumSteps();
     m_system->GetTimestepper()->SetTime(0);
     m_system->SetChTime(0); 
+    m_bicycle->ResetReference();
     m_bicycleController->ResetRollControl();
     m_bicycleController->ResetSpeedControl();
     ApplyInitialSpeed();
@@ -275,42 +288,21 @@ int main(int argc, char* argv[]) {
                 if (steer > 0.0) steer = std::max(0.0, steer - 0.000);
                 else if (steer < 0.0) steer = std::min(0.0, steer + 0.000);
             }
-            if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.2) {
-                com = std::min(1.0, com + 0.0001);
-            }
-            if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) && sysTime > tempoDiBuioComandi + 0.2) {
-                com = std::max(-1.0, com - 0.0001);
-            }
-            if (!(GetAsyncKeyState(VK_LEFT) & 0x8000) && !(GetAsyncKeyState(VK_RIGHT) & 0x8000) &&
-                sysTime > tempoDiBuioComandi + 0.02) {
-                if (com > 0.0) com = std::max(0.0, com - 0.000);
-                else if (com < 0.0) com = std::min(0.0, com + 0.000);
-            }
-
-
             m_bicycle->UpdateSteering(steer);
-            m_bicycle->UpdateCom(com);
             m_bicycleController->SetTargetSpeed(0.0);
 			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
             //std::cout << "Steer angle :" << m_bicycle->GetSteerAngle() << std::endl;
         } else {
             steer = inputData.channel[0];
 			torque = inputData.channel[1];
-            com = inputData.channel[2];
             m_bicycle->UpdateSteering(steer);
             m_bicycle->SetWheelTorque(torque);
-			m_bicycle->UpdateCom(com);
         }
         if (simStatus == SimStatus::RUNNING) {
             m_bicycleController->UpdateSpeedControl(m_system->GetChTime(), step_size);
-
+            UpdateBicycleMotion(m_system->GetChTime());
             SimLoop(m_bicycle, step_size);
         }
-
-
-		const auto rider = m_bicycle->GetRider();
-        const double filteredY = rider->GetFilteredComY();
-        const double actualY = m_bicycle->GetFrame()->GetFrameBody()->GetFrameRefToAbs().TransformPointParentToLocal(rider->GetPos()).y();
 
         telemetry.GetTelemetry(outputData, m_bicycle);
         outputData.trackPos = positionOnTrack;
@@ -318,9 +310,15 @@ int main(int argc, char* argv[]) {
         outputData.inputSteer = steer;
 		outputData.outputSteer = std::atan2(std::sin(m_bicycle->GetSteerAngle()),std::cos(m_bicycle->GetSteerAngle())) * chrono::CH_RAD_TO_DEG;
 		outputData.SteerTorque = m_bicycle->GetFrame()->GetSteerTorque();
-        outputData.inputY = rider->GetMeasuredComY();
-        outputData.filteredY = filteredY;
-        outputData.actualY = actualY;
+        const auto riderProperties = m_bicycle->GetRider()->GetMassProperties();
+        outputData.riderComInFrame = riderProperties.GetCOM();
+        const auto riderInertia = riderProperties.GetInertia();
+        outputData.riderIxxComFrame = riderInertia(0, 0);
+        outputData.riderIyyComFrame = riderInertia(1, 1);
+        outputData.riderIzzComFrame = riderInertia(2, 2);
+        outputData.riderIxyComFrame = riderInertia(0, 1);
+        outputData.riderIxzComFrame = riderInertia(0, 2);
+        outputData.riderIyzComFrame = riderInertia(1, 2);
 		outputData.frontSlipAngle = m_bicycle->GetFrontWheel()->GetSlipAngle() * chrono::CH_RAD_TO_DEG;
 		outputData.frontCamber = m_bicycle->GetFrontWheel()->GetCamberAngle() * chrono::CH_RAD_TO_DEG;
 		outputData.frontLongitudinalSlip = m_bicycle->GetFrontWheel()->GetLongitudinalSlip();
@@ -341,7 +339,6 @@ int main(int argc, char* argv[]) {
             resetRequired = false;
             ResetSimulation();
             steer = 0.0;
-            com = 0.0;
             torque = 0.0;
             pause = true;
             simStatus = SimStatus::PAUSE;

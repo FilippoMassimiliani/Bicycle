@@ -36,5 +36,7 @@ void CreateSystem();
 void CreateBicycle();
 void CreateController();
 void ResetSimulation();
+void LoadBicycleMotion();
+void UpdateBicycleMotion(double time);
 void ApplyInitialSpeed();
 #endif

@@ -25,6 +25,7 @@ void SimLoop(std::shared_ptr<Bicycle::Bicycle> bicycle,
     const double time = m_system->GetChTime();
     m_terrain->Synchronize(time);
     bicycle->Synchronize(time, *m_terrain);
+    m_bicycleController->SetTargetRoll(targetRoll);
     m_bicycleController->UpdateRollControl(time);
     bicycle->Advance(step_size);
     currentPosition = bicycle->GetPos();
@@ -188,6 +189,7 @@ int main(int argc, char* argv[]) {
     m_system->GetTimestepper()->SetTime(0);
     m_system->SetChTime(0); 
     m_bicycle->ResetReference();
+	UpdateBicycleMotion(0.0);
     m_bicycleController->ResetRollControl();
     m_bicycleController->ResetSpeedControl();
     ApplyInitialSpeed();
@@ -288,26 +290,32 @@ int main(int argc, char* argv[]) {
                 if (steer > 0.0) steer = std::max(0.0, steer - 0.000);
                 else if (steer < 0.0) steer = std::min(0.0, steer + 0.000);
             }
-            m_bicycle->UpdateSteering(steer);
-            m_bicycleController->SetTargetSpeed(0.0);
+            //m_bicycle->UpdateSteering(steer);
+            //m_bicycleController->SetTargetSpeed(0.0);
 			//std::cout << "Steer: " << steer << ", Speed: " << m_bicycle->GetSpeed() << std::endl;
             //std::cout << "Steer angle :" << m_bicycle->GetSteerAngle() << std::endl;
         } else {
             steer = inputData.channel[0];
-			torque = inputData.channel[1];
-            m_bicycle->UpdateSteering(steer);
-            m_bicycle->SetWheelTorque(torque);
+			//torque = inputData.channel[1];
+            //m_bicycle->UpdateSteering(steer);
+            //m_bicycle->SetWheelTorque(torque);
         }
         if (simStatus == SimStatus::RUNNING) {
-            m_bicycleController->UpdateSpeedControl(m_system->GetChTime(), step_size);
+            //m_bicycleController->UpdateSpeedControl(m_system->GetChTime(), step_size);
             UpdateBicycleMotion(m_system->GetChTime());
+
+            if (rearWheelMode == 0) {
+                m_bicycleController->SetTargetSpeed(targetSpeed);
+                m_bicycleController->UpdateSpeedControl( m_system->GetChTime(), step_size);
+            }
+
             SimLoop(m_bicycle, step_size);
         }
 
         telemetry.GetTelemetry(outputData, m_bicycle);
         outputData.trackPos = positionOnTrack;
 		outputData.speed = m_bicycle->GetSpeed();
-        outputData.inputSteer = steer;
+        outputData.inputSteer = m_bicycle->GetFrame()->GetSteerReference() * chrono::CH_RAD_TO_DEG;;
 		outputData.outputSteer = std::atan2(std::sin(m_bicycle->GetSteerAngle()),std::cos(m_bicycle->GetSteerAngle())) * chrono::CH_RAD_TO_DEG;
 		outputData.SteerTorque = m_bicycle->GetFrame()->GetSteerTorque();
         const auto riderProperties = m_bicycle->GetRider()->GetMassProperties();

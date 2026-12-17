@@ -14,13 +14,15 @@ class Bicycle {
     void Initialize(std::shared_ptr<chrono::ChSystem> system,
                     const chrono::ChVector3d& startPos,
                     const chrono::ChQuaterniond& startRot,
-                    double step_size);
+                    double step_size, 
+                    int rearWheelMode,
+                    int steeringMode);
 	void InitializeJoints(const std::vector<chrono::ChFramed>& initialPoses);
     void Synchronize(double time, const chrono::vehicle::ChTerrain& terrain);
     void Advance(double step_size);
     void UpdateSteering(double steer);
+    void UpdateRearWheelAngle(double angle);
 	void UpdateRiderPose(const std::vector<chrono::ChFramed>& poses);
-	void UpdateFramePose(const chrono::ChFramed& pose);
     void SetWheelTorque(double torque);
 	void SetRollTorque(double torque);
     void SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond& rot);

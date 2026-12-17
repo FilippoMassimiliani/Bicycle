@@ -7,19 +7,22 @@ namespace Bicycle {
 void Bicycle::Initialize(std::shared_ptr<chrono::ChSystem> system,
                          const chrono::ChVector3d& startPos,
                          const chrono::ChQuaterniond& startRot,
-                         double step_size) {
+                         double step_size, 
+                         int rearWheelMode,
+                         int steeringMode) {
     const auto wheelFile = chrono::GetChronoDataFile("Bicycle/Bicycle_Wheel.json");
     const auto tireFile = chrono::GetChronoDataFile("Bicycle/Bicycle_Pac89Tire_T04.json");
-	const auto riderFile = chrono::GetChronoDataFile("Bicycle/1_SkeletonData2_chrono_setup.json");
+	const auto riderFile = chrono::GetChronoDataFile("Bicycle/1_1_SkeletonData2_chrono_setup.json");
+    const auto frameFile = chrono::GetChronoDataFile("Bicycle/Bicycle_Frame.json");
     m_frame = std::make_shared<BicycleFrame>();
-    m_frame->Initialize(system, startPos, startRot);
+    m_frame->Initialize(system, startPos, startRot, frameFile, steeringMode);
     m_frontWheel = std::make_shared<BicycleWheel>("front");
     m_frontWheel->Initialize(m_frame->GetSteeringBody(), m_frame->GetFrontWheelLocation(),
-                             wheelFile, tireFile);
+                             wheelFile, tireFile , 0);
     m_frontWheel->SetWheelTorque(0.0);
     m_rearWheel = std::make_shared<BicycleWheel>("rear");
     m_rearWheel->Initialize(m_frame->GetFrameBody(), m_frame->GetRearWheelLocation(),
-                            wheelFile, tireFile);
+                            wheelFile, tireFile, rearWheelMode);
     m_rider = std::make_shared<BicycleRider>();
     m_rider->Initialize(system, m_frame->GetFrameBody(), riderFile);
 }
@@ -46,12 +49,12 @@ void Bicycle::UpdateSteering(double steer) {
     m_frame->UpdateSteering(steer);
 }
 
-void Bicycle::UpdateRiderPose(const std::vector<chrono::ChFramed>& poses) {
-	m_rider->UpdatePose(poses);
+void Bicycle::UpdateRearWheelAngle(double angle) {
+	m_rearWheel->UpdateAngle(angle);
 }
 
-void Bicycle::UpdateFramePose(const chrono::ChFramed& pose) {
-	m_frame->UpdatePose(pose);
+void Bicycle::UpdateRiderPose(const std::vector<chrono::ChFramed>& poses) {
+	m_rider->UpdatePose(poses);
 }
 
 void Bicycle::SetWheelTorque(double torque) {
@@ -74,6 +77,8 @@ void Bicycle::SetPos(const chrono::ChVector3d& pos, const chrono::ChQuaterniond&
 void Bicycle::ResetReference() {
 	m_frame->ResetReference();
 	m_rider->ResetReference();  
+	m_rearWheel->ResetReference();
+	m_frontWheel->ResetReference();
 }
 
 }  // namespace Bicycle

@@ -19,6 +19,8 @@ extern SimStatus simStatus;
 extern bool resetExecuted;
 extern bool resetRequired;
 extern bool m_debug;
+extern const int rollReferenceMode;
+extern double targetRoll;
 
 // Oggetto bicicletta completo.
 extern std::shared_ptr<Bicycle::Bicycle> m_bicycle;
@@ -31,6 +33,10 @@ extern chrono::ChQuaterniond initRot;
 extern std::shared_ptr<chrono::ChSystemSMC> m_system;
 extern double step_size;  // DEFAULT 1e-3
 extern RealtimeTimer realtime_timer;
+
+extern const int rearWheelMode;
+extern const int steeringMode;
+extern const double targetSpeed;
 
 void CreateSystem();
 void CreateBicycle();

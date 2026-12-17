@@ -13,6 +13,7 @@ class BicycleController {
     void Initialize(std::shared_ptr<Bicycle> bicycle);
     void SetTargetSpeed(double speed);
 	void UpdateSpeedControl(double time, double step);
+	void SetTargetRoll(double roll);
 	void UpdateRollControl(double time);
 	void ResetSpeedControl();
 	void ResetRollControl();
@@ -25,6 +26,7 @@ class BicycleController {
 	SpeedControllerAntiWindup m_speedController;
 	chrono::utils::ChControllerPID m_rollPID;
 	double m_targetSpeed = 0.0;  // m/s
+	double m_targetRoll = 0.0;   // rad
 	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
 	double m_maxBrakeTorque = 0.0;  // Nm, limite provvisorio da tarare
 	double m_maxRollTorque = 100.0; // Nm, limite provvisorio da tarare

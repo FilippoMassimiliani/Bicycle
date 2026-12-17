@@ -32,8 +32,10 @@ void BicycleFrame::LoadFrameConfig(const std::string& filename) {
 }
 void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
                               const chrono::ChVector3d& startPos,
-                              const chrono::ChQuaterniond& startRot) {
-	LoadFrameConfig(chrono::GetChronoDataFile("Bicycle/Bicycle_Frame.json"));
+                              const chrono::ChQuaterniond& startRot, 
+                              const std::string& frameFile,
+                              int controlMode) {
+	LoadFrameConfig(chrono::GetChronoDataFile(frameFile));
     // Parametri provvisori: massa equivalente di telaio e ciclista.
     m_frameBody = std::make_shared<ChBodyAuxRef>();
     m_frameBody->SetName("bicycle_frame");
@@ -55,57 +57,38 @@ void BicycleFrame::Initialize(std::shared_ptr<ChSystem> system,
     m_steeringBody->EnableCollision(false);
     system->AddBody(m_steeringBody);
 
-    m_steeringMotor = std::make_shared<ChLinkMotorRotationTorque>();
-    m_steeringMotor->SetName("steering_position_motor");
+    switch (controlMode) {
+    case 0:
+        m_steeringMotor = std::make_shared<ChLinkMotorRotationTorque>();
+        m_steeringTorqueFunction = std::make_shared<ChFunctionConst>(0.0);
+        m_steeringMotor->SetMotorFunction(m_steeringTorqueFunction);
+        break;
+    case 1:
+        m_steeringMotor = std::make_shared<ChLinkMotorRotationAngle>();
+        break;
+    }
+    m_steeringMotor->SetName("steering_motor");
     const auto pivot = m_steeringBody->GetFrameRefToAbs().TransformPointLocalToParent(m_steeringPivotInFork);
-    m_steeringMotor->Initialize(m_steeringBody,m_frameBody,ChFramed(pivot, m_steeringBody->GetFrameRefToAbs().GetRot()));
-    m_steeringMotor->SetTorqueFunction(std::make_shared<ChFunctionConst>(0.0));
+    m_steeringMotor->Initialize(m_steeringBody, m_frameBody,ChFramed(pivot,m_steeringBody->GetFrameRefToAbs().GetRot()));
     system->AddLink(m_steeringMotor);
-
-    // Posa iniziale del REF del telaio nel mondo.
-    const ChFramed initialFrame(m_frameBody->GetFrameRefToAbs());
-
-    // Riferimento fisso per il movimento prescritto.
-    m_fixedReferenceBody = std::make_shared<ChBody>();
-    m_fixedReferenceBody->SetName("bicycle_frame_fixed_reference");
-    m_fixedReferenceBody->SetPos(initialFrame.GetPos());
-    m_fixedReferenceBody->SetRot(initialFrame.GetRot());
-    m_fixedReferenceBody->SetFixed(true);
-    m_fixedReferenceBody->EnableCollision(false);
-    system->AddBody(m_fixedReferenceBody);
-
-    m_positionFunction = std::make_shared<ChFunctionPositionSetpoint>();
-    m_rotationFunction = std::make_shared<ChFunctionRotationSetpoint>();
     ResetReference();
-
-    // Il riferimento sul telaio coincide con il suo REF.
-    m_frameMotion = std::make_shared<ChLinkMotionImposed>();
-    m_frameMotion->SetName("bicycle_frame_motion");
-    m_frameMotion->Initialize(m_frameBody,m_fixedReferenceBody,initialFrame);
-    m_frameMotion->SetPositionFunction(m_positionFunction);
-    m_frameMotion->SetRotationFunction(m_rotationFunction);
-
-    // Comportamento iniziale: telaio mosso dalla dinamica.
-    m_frameMotion->SetDisabled(true);
-
-    system->AddLink(m_frameMotion);
 }
-
-void BicycleFrame::SetMotionEnabled(bool enabled) {m_frameMotion->SetDisabled(!enabled);}
-void BicycleFrame::UpdatePose(const ChFramed& pose) {m_pose = pose;}
 void BicycleFrame::Synchronize(double time) {m_time = time;}
 
 void BicycleFrame::Advance() {
-    if (m_frameMotion->IsDisabled()) {return;}
-    m_positionFunction->SetSetpoint(m_pose.GetPos(), m_time);
-    m_rotationFunction->SetSetpoint(m_pose.GetRot(), m_time);
+    if (m_steeringFunction) { m_steeringFunction->SetSetpoint(m_steeringAngle, m_time); }
 }
 
 void BicycleFrame::ResetReference() {
     m_time = m_frameBody->GetSystem()->GetChTime();
-    m_pose = ChFramed(VNULL, QUNIT);
-    m_positionFunction->Reset(m_time);
-    m_rotationFunction->Reset(m_time);
+    m_steeringAngle = 0.0;
+
+    if (m_steeringTorqueFunction) { m_steeringTorqueFunction->SetConstant(0.0);}
+    else {
+        m_steeringFunction = std::make_shared<ChFunctionSetpoint>();
+        m_steeringFunction->SetSetpoint( m_steeringAngle, m_time);
+        m_steeringMotor->SetMotorFunction( m_steeringFunction);
+    }
 }
 void BicycleFrame::SetRollTorque(double torque) {
     m_frameBody->EmptyAccumulators();
@@ -113,14 +96,12 @@ void BicycleFrame::SetRollTorque(double torque) {
 }
 
 void BicycleFrame::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
-    UpdateSteering(0.0);
+    //UpdateSteering(0.0);
 
     m_frameBody->SetFrameRefToAbs(ChFramed(pos, rot));
     m_frameBody->ForceToRest();
     m_frameBody->EmptyAccumulators();
     const ChFramed frameRef(m_frameBody->GetFrameRefToAbs());
-    m_fixedReferenceBody->SetPos(frameRef.GetPos());
-    m_fixedReferenceBody->SetRot(frameRef.GetRot());
 
     m_steeringBody->SetFrameRefToAbs(ChFramed(frameRef.TransformPointLocalToParent(m_forkRefInFrame),frameRef.GetRot() * QuatFromAngleY(-m_casterAngle)));
     m_steeringBody->ForceToRest();
@@ -128,12 +109,8 @@ void BicycleFrame::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
 	ResetReference();
 }
 
-void BicycleFrame::UpdateSteering(double steer) {
-    /*
-    auto steerAngleFunction = std::make_shared<ChFunctionConst>(
-        std::clamp(steer, -1.0, 1.0) * m_maxSteerAngle);
-    m_steeringMotor->SetAngleFunction(steerAngleFunction);
-    */
+void BicycleFrame::UpdateSteering(double angle) {
+    m_steeringAngle = angle;
 }
 
 ChVector3d BicycleFrame::GetPos() const {

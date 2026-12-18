@@ -3,7 +3,7 @@
 
 #include "BicycleFrame.h"
 #include "BicycleWheel.h"
-#include "BicycleRider.h"
+#include "Common/ChBicycleRider.h"
 #include <vector>
 #include "chrono/physics/ChBody.h"
 
@@ -16,7 +16,8 @@ class Bicycle {
                     const chrono::ChQuaterniond& startRot,
                     double step_size, 
                     int rearWheelMode,
-                    int steeringMode);
+                    int steeringMode,
+                    RiderModel riderModel = RiderModel::Multibody);
 	void InitializeJoints(const std::vector<chrono::ChFramed>& initialPoses);
     void Synchronize(double time, const chrono::vehicle::ChTerrain& terrain);
     void Advance(double step_size);
@@ -49,13 +50,13 @@ class Bicycle {
     std::shared_ptr<BicycleFrame> GetFrame() const { return m_frame; }
     std::shared_ptr<BicycleWheel> GetFrontWheel() const { return m_frontWheel; }
     std::shared_ptr<BicycleWheel> GetRearWheel() const { return m_rearWheel; }
-	std::shared_ptr<BicycleRider> GetRider() const { return m_rider; }
+	std::shared_ptr<ChBicycleRider> GetRider() const { return m_rider; }
 
   private:
     std::shared_ptr<BicycleFrame> m_frame;
     std::shared_ptr<BicycleWheel> m_frontWheel;
     std::shared_ptr<BicycleWheel> m_rearWheel;
-	std::shared_ptr<BicycleRider> m_rider;
+	std::shared_ptr<ChBicycleRider> m_rider;
 };
 }  // namespace Bicycle
 #endif

@@ -37,6 +37,7 @@ bool resetExecuted = false;
 bool resetRequired = false;
 bool m_debug = true;
 double initSpeed = 4.0625;  // m/s
+const Bicycle::RiderModel riderModel = Bicycle::RiderModel::Multibody;
 const int rearWheelMode = 1; // 0 = torque control, 1 = angle control
 const int steeringMode = 0;  // 0 = free steering, 1 = angle control
 const int rollReferenceMode = 1; // 0 = riferimento verticale, 1 = riferimento Optitrack
@@ -82,7 +83,7 @@ void CreateBicycle() {
     initRot = QuatFromAngleX(targetRoll);
 
     m_bicycle = std::make_shared<Bicycle::Bicycle>();
-    m_bicycle->Initialize(m_system, initPosition, initRot, step_size, rearWheelMode, steeringMode);
+    m_bicycle->Initialize(m_system, initPosition, initRot, step_size, rearWheelMode, steeringMode, riderModel);
     seatInFrame = m_bicycle->GetFrame()->GetSeatInFrame();
 
     poses.resize(comCurves.size());

@@ -77,7 +77,7 @@ void AddWheelVisuals(const BicycleWheel& wheel) {
     AddTube(body, ChVector3d(0, -0.045, 0), ChVector3d(0, 0.045, 0), 0.025, metal);
 }
 
-void AddRiderVisuals(const BicycleRider& rider) {
+void AddRiderVisuals(const ChBicycleRider& rider) {
     for (const auto& body : rider.GetBodies()) {
         const double mass = body->GetMass();
         const auto inertia = body->GetInertiaXX();

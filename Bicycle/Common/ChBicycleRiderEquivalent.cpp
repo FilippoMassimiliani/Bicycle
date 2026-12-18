@@ -95,7 +95,7 @@ void ChBicycleRiderLateral::InitializeJoints(const std::vector<ChFramed>& poses)
 }
 
 void ChBicycleRiderLateral::Advance() {
-    m_motion->SetSetpoint(m_targetY - m_initialCom.y(), m_time);
+    m_motion->SetSetpoint(m_targetY, m_time);
 }
 
 void ChBicycleRiderFixed::InitializeJoints(const std::vector<ChFramed>& poses) {

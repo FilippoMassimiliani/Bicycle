@@ -42,8 +42,8 @@ void BicycleController::UpdateSpeedControl(double time, double step) {
 void BicycleController::UpdateRollControl(double time) {
 	const double error = m_targetRoll - m_bicycle->GetRoll();
     const double requestedTorque = m_rollPID.GetOutput(error, time);
-    const double appliedTorque = std::clamp(requestedTorque,-m_maxRollTorque,m_maxRollTorque);
-    m_bicycle->SetRollTorque(appliedTorque);
+    m_actualRollTorque = std::clamp(requestedTorque,-m_maxRollTorque,m_maxRollTorque);
+    m_bicycle->SetRollTorque(m_actualRollTorque);
 }
 
 void BicycleController::ResetSpeedControl() {
@@ -55,6 +55,7 @@ void BicycleController::ResetSpeedControl() {
 void BicycleController::ResetRollControl() {
     m_rollPID.Reset();
 	m_targetRoll = 0.0;
-    m_bicycle->SetRollTorque(0.0);
+    m_actualRollTorque = 0;
+    m_bicycle->SetRollTorque(m_actualRollTorque);
 }
 }  // namespace Bicycle

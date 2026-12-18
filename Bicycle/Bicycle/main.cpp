@@ -65,6 +65,7 @@ void WriteHeader(std::ofstream& file) {
         << ",rider_Ixy_com_frame_kg_m2"
         << ",rider_Ixz_com_frame_kg_m2"
         << ",rider_Iyz_com_frame_kg_m2"
+        << ",correctorTorque"
         << '\n';
 }
 
@@ -103,7 +104,8 @@ void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
         << output.riderIzzComFrame << ','
         << output.riderIxyComFrame << ','
         << output.riderIxzComFrame << ','
-        << output.riderIyzComFrame
+        << output.riderIyzComFrame << ','
+        << output.correctorTorque
         << '\n';
 }
 
@@ -339,6 +341,7 @@ int main(int argc, char* argv[]) {
 		outputData.rearFx = m_bicycle->GetRearWheel()->GetTireForceContact().x();
 		outputData.rearFy = m_bicycle->GetRearWheel()->GetTireForceContact().y();
 		outputData.rearFz = m_bicycle->GetRearWheel()->GetTireForceContact().z();
+        outputData.correctorTorque = m_bicycleController->GetRollTorque();
         shm.write(packetID, outputData);
         packetID++;
         sysTime += step_size;

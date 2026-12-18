@@ -17,6 +17,7 @@ class BicycleController {
 	void UpdateRollControl(double time);
 	void ResetSpeedControl();
 	void ResetRollControl();
+	double GetRollTorque() { return m_actualRollTorque; }
 
   private:
 	  class SpeedControllerAntiWindup : public chrono::vehicle::ChSpeedController {
@@ -30,6 +31,7 @@ class BicycleController {
 	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
 	double m_maxBrakeTorque = 0.0;  // Nm, limite provvisorio da tarare
 	double m_maxRollTorque = 100.0; // Nm, limite provvisorio da tarare
+	double m_actualRollTorque = 0;
 };
 }  // namespace Bicycle
 #endif

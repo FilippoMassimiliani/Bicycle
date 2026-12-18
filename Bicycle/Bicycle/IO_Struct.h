@@ -48,6 +48,6 @@ struct ChronoOutputStruct {
     double riderIxyComFrame = 0.0;
     double riderIxzComFrame = 0.0;
     double riderIyzComFrame = 0.0;
-
+    double correctorTorque = 0.0;
 };
 #endif

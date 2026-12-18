@@ -60,6 +60,7 @@ void AddWheelVisuals(const BicycleWheel& wheel) {
     auto tireShape = std::make_shared<ChVisualShapeTriangleMesh>();
     tireShape->SetMesh(mesh);
     tireShape->SetColor(ChColor(0.09f, 0.10f, 0.12f));
+    tireShape->SetMutable(false);
     body->AddVisualShape(tireShape);
 
     const ChColor metal(0.65f, 0.70f, 0.75f);

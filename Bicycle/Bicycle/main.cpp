@@ -66,6 +66,7 @@ void WriteHeader(std::ofstream& file) {
         << ",rider_Ixz_com_frame_kg_m2"
         << ",rider_Iyz_com_frame_kg_m2"
         << ",correctorTorque"
+        << ",Targetrolldeg"
         << '\n';
 }
 
@@ -105,7 +106,8 @@ void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
         << output.riderIxyComFrame << ','
         << output.riderIxzComFrame << ','
         << output.riderIyzComFrame << ','
-        << output.correctorTorque
+        << output.correctorTorque << ','
+        << targetRoll * chrono::CH_RAD_TO_DEG
         << '\n';
 }
 
@@ -345,6 +347,10 @@ int main(int argc, char* argv[]) {
         shm.write(packetID, outputData);
         packetID++;
         sysTime += step_size;
+		if (outputData.time >= 8.0 && m_debug) {
+			simStatus = SimStatus::OFF;
+			command = EXIT_CMD;
+		}
 
         if (resetRequired) {
             resetRequired = false;

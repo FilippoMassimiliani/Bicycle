@@ -28,9 +28,9 @@ class BicycleController {
 	chrono::utils::ChControllerPID m_rollPID;
 	double m_targetSpeed = 0.0;  // m/s
 	double m_targetRoll = 0.0;   // rad
-	double m_maxDriveTorque = 50.0;  // Nm, limite provvisorio da tarare
+	double m_maxDriveTorque = 200.0;  // Nm, limite provvisorio da tarare
 	double m_maxBrakeTorque = 0.0;  // Nm, limite provvisorio da tarare
-	double m_maxRollTorque = 100.0; // Nm, limite provvisorio da tarare
+	double m_maxRollTorque = 200.0; // Nm, limite provvisorio da tarare
 	double m_actualRollTorque = 0;
 };
 }  // namespace Bicycle

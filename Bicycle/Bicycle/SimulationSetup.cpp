@@ -37,10 +37,10 @@ bool resetExecuted = false;
 bool resetRequired = false;
 bool m_debug = true;
 double initSpeed = 4.0625;  // m/s
-const Bicycle::RiderModel riderModel = Bicycle::RiderModel::Multibody;
-const int rearWheelMode = 1; // 0 = torque control, 1 = angle control
-const int steeringMode = 0;  // 0 = free steering, 1 = angle control
-const int rollReferenceMode = 1; // 0 = riferimento verticale, 1 = riferimento Optitrack
+Bicycle::RiderModel riderModel = Bicycle::RiderModel::Multibody;
+int rearWheelMode = 1; // 0 = torque control, 1 = angle control
+int steeringMode = 0;  // 0 = free steering, 1 = angle control
+int rollReferenceMode = 1; // 0 = riferimento verticale, 1 = riferimento Optitrack
 double targetRoll = 0.0; // rad
 const double targetSpeed = 4.0625;  // m/s
 

@@ -110,13 +110,106 @@ void WriteData(std::ofstream& file, ChronoOutputStruct& output) {
         << targetRoll * chrono::CH_RAD_TO_DEG
         << '\n';
 }
-
+void printHelp(const char* programName) {
+    std::cout << "Usage: " << programName << " [options]\n\n"
+        << "Options:\n"
+        << "  --debug <true|false>  Enable or disable debug\n"
+        << "  --WheelMode <0|1>     Set wheel mode\n"
+        << "  --SteeringMode <0|1>  Set steering mode\n"
+        << "  --RollMode <0|1>      Set roll mode\n"
+		<< "  --RiderModel <Multibody|Fixed|Lateral>  Set rider model\n"
+        << "  --help, -h           Show this help message\n";
+}
 int main(int argc, char* argv[]) {
 
-    if (argc > 1 && std::string(argv[1]) == "true") {
-        m_debug = true;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+
+        if (arg == "--help" || arg == "-h") {
+            printHelp(argv[0]);
+            return 0;
+        }
+
+        if (arg != "--debug" &&
+            arg != "--WheelMode" &&
+            arg != "--SteeringMode" &&
+            arg != "--RollMode" &&
+            arg != "--RiderModel") {
+            std::cerr << "Unknown argument: " << arg << '\n';
+            return 1;
+        }
+
+        if (i + 1 >= argc) {
+            std::cerr << "Missing value for " << arg << '\n';
+            return 1;
+        }
+
+        std::string value = argv[++i];
+
+        if (arg == "--debug") {
+            if (value != "true" && value != "false") {
+                std::cerr << "Invalid value for --debug: "
+                    << value << '\n';
+                return 1;
+            }
+
+            m_debug = (value == "true");
+		}
+		else if (arg == "--RiderModel") {
+			if (value != "Multibody" && value != "Fixed" && value != "Lateral") {
+				std::cerr << "Invalid value for --RiderModel: "
+					<< value << '\n';
+				return 1;
+			}
+
+			if (value == "Fixed") riderModel = Bicycle::RiderModel::Fixed;
+			else if (value == "Lateral") riderModel = Bicycle::RiderModel::Lateral;
+			else
+			    riderModel = Bicycle::RiderModel::Multibody;
+		}
+        else {
+            if (value != "0" && value != "1") {
+                std::cerr << "Invalid value for " << arg
+                    << ": " << value << '\n';
+                return 1;
+            }
+
+            int mode = std::stoi(value);
+
+            if (arg == "--WheelMode")
+                rearWheelMode = mode;
+            else if (arg == "--SteeringMode")
+                steeringMode = mode;
+            else if (arg == "--RollMode")
+                rollReferenceMode = mode;
+        }
+    }
+    std::cout << "\n========== Loaded Configuration ==========\n"
+        << "Debug        : " << std::boolalpha << m_debug << '\n'
+        << "WheelMode    : " << rearWheelMode << '\n'
+        << "SteeringMode : " << steeringMode << '\n'
+        << "RollMode     : " << rollReferenceMode << '\n'
+        << "RiderModel   : ";
+
+    switch (riderModel) {
+    case Bicycle::RiderModel::Multibody:
+        std::cout << "Multibody";
+        break;
+
+    case Bicycle::RiderModel::Fixed:
+        std::cout << "Fixed";
+        break;
+
+    case Bicycle::RiderModel::Lateral:
+        std::cout << "Lateral";
+        break;
+
+    default:
+        std::cout << "Unknown";
+        break;
     }
 
+    std::cout << "\n==========================================\n\n" << std::noboolalpha;
     auto exePath = osGetModuleFullPath();
     auto exeDir = osGetDirPath(exePath);
     auto baseDir = osCombinePath(exeDir, L"..\\");

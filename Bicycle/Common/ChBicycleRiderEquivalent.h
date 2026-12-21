@@ -1,8 +1,7 @@
 #pragma once
 
 #include "ChBicycleRider.h"
-#include "chrono/functions/ChFunctionSetpoint.h"
-#include "chrono/physics/ChLinkMotorLinearPosition.h"
+#include "chrono/functions/ChFunctionPositionSetpoint.h"
 
 namespace Bicycle {
 
@@ -28,11 +27,12 @@ class ChBicycleRiderEquivalent : public ChBicycleRider {
     std::vector<double> m_masses;
     std::vector<chrono::ChMatrix33d> m_inertias;
     chrono::ChVector3d m_initialCom;
-    double m_targetY = 0;
+    chrono::ChVector3d m_targetCom;
     double m_time = 0;
-    std::shared_ptr<chrono::ChFunctionSetpoint> m_motion;
+    std::shared_ptr<chrono::ChFunctionPositionSetpoint> m_motion;
 };
 
+// The historical Lateral selector now follows the COM along all three axes.
 class ChBicycleRiderLateral final : public ChBicycleRiderEquivalent {
   public:
     void InitializeJoints(const std::vector<chrono::ChFramed>& poses) override;

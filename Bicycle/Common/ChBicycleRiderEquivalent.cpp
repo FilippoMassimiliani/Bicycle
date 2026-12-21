@@ -1,6 +1,7 @@
 #include "ChBicycleRiderEquivalent.h"
 #include "ChBicycleRiderMultibody.h"
 #include "chrono/physics/ChLinkMate.h"
+#include "chrono/physics/ChLinkMotionImposed.h"
 #include "chrono_vehicle/utils/ChUtilsJson.h"
 #include <stdexcept>
 
@@ -38,7 +39,7 @@ void ChBicycleRiderEquivalent::InitializeBody(const std::vector<ChFramed>& poses
     if (!m_bodies.empty()) throw std::logic_error("Rider already initialized");
     const auto properties = ComputeProperties(poses);
     m_initialCom = properties.GetCOM();
-    m_targetY = m_initialCom.y();
+    m_targetCom = m_initialCom;
     auto body = std::make_shared<ChBodyAuxRef>();
     body->SetName("rider_equivalent");
     body->SetMass(properties.GetMass());
@@ -52,7 +53,7 @@ void ChBicycleRiderEquivalent::InitializeBody(const std::vector<ChFramed>& poses
 }
 
 void ChBicycleRiderEquivalent::UpdatePose(const std::vector<ChFramed>& poses) {
-    m_targetY = ComputeProperties(poses).GetCOM().y();
+    m_targetCom = ComputeProperties(poses).GetCOM();
 }
 
 void ChBicycleRiderEquivalent::SetPos(const ChVector3d& pos, const ChQuaterniond& rot) {
@@ -64,11 +65,10 @@ void ChBicycleRiderEquivalent::SetPos(const ChVector3d& pos, const ChQuaterniond
 
 void ChBicycleRiderEquivalent::ResetReference() {
     m_time = m_system->GetChTime();
-    m_targetY = m_initialCom.y();
+    m_targetCom = m_initialCom;
     if (m_motion) {
         // Clear the derivative history as well as the displacement.
-        *m_motion = ChFunctionSetpoint();
-        m_motion->SetSetpoint(0.0, m_time);
+        m_motion->Reset(m_time);
     }
 }
 
@@ -83,19 +83,19 @@ utils::CompositeInertia ChBicycleRiderEquivalent::GetMassProperties() const {
 
 void ChBicycleRiderLateral::InitializeJoints(const std::vector<ChFramed>& poses) {
     InitializeBody(poses);
-    auto motor = std::make_shared<ChLinkMotorLinearPosition>();
-    motor->SetName("rider_lateral_motor");
-    motor->SetGuideConstraint(ChLinkMotorLinear::GuideConstraint::PRISMATIC);
-    motor->Initialize(m_bodies[0], m_support, ChFramed(m_bodies[0]->GetPos(),
-        m_support->GetFrameRefToAbs().GetRot() * QuatFromAngleX(-CH_PI / 2.0)));
-    m_motion = std::make_shared<ChFunctionSetpoint>();
-    motor->SetMotionFunction(m_motion);
+    auto motor = std::make_shared<ChLinkMotionImposed>();
+    motor->SetName("rider_com_motion");
+    // Both joint frames start at COM0, with axes parallel to the support REF.
+    // The default rotation function keeps the rider aligned with the support.
+    motor->Initialize(m_bodies[0], m_support, ChFramed(m_bodies[0]->GetFrameRefToAbs()));
+    m_motion = std::make_shared<ChFunctionPositionSetpoint>();
+    motor->SetPositionFunction(m_motion);
     m_system->AddLink(motor);
     ResetReference();
 }
 
 void ChBicycleRiderLateral::Advance() {
-    m_motion->SetSetpoint(m_targetY, m_time);
+    m_motion->SetSetpoint(m_targetCom - m_initialCom, m_time);
 }
 
 void ChBicycleRiderFixed::InitializeJoints(const std::vector<ChFramed>& poses) {
